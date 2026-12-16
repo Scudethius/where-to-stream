@@ -2,6 +2,8 @@
 
 Type any movie or TV show and see which streaming services carry it in which countries, split into subscription, free, rent and buy.
 
+Tap "Add to mine" on the services you pay for, then switch on "Only my services" to see just the countries where your own subscriptions carry it. "Major services only" (on by default) hides small local services.
+
 ## Use it
 1. Open the page (`index.html`, or the GitHub Pages link once Pages is on).
 2. Make a free account at themoviedb.org, then Settings → API → request a key for personal use.
