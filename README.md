@@ -5,7 +5,7 @@ Type a movie or TV show. The page tells you which country to set your VPN to, on
 ## Use it
 1. Open the page (the GitHub Pages link, or `npm start` and go to http://localhost:8080). Opening `index.html` as a file won't work, because browsers block the page's scripts there.
 2. Paste a free TMDB key. The page shows you how to get one. It's saved only in your browser and sent only to TMDB.
-3. Choose your home country and your services at the top of the page.
+3. Open your setup (the button at the top right) and choose your home country and services.
 
 ## How the answer is picked
 First match wins:

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkKey, getTitle, img, searchTitles, setKey } from '../js/tmdb.js';
+import { checkKey, getTitle, img, searchTitles, setKey, shortKey } from '../js/tmdb.js';
 
 const calls = [];
 const answer = (status, body) => ({ ok: status < 400, status, json: async () => body });
@@ -13,6 +13,27 @@ test('short keys go in the address, long tokens in a header', async () => {
   setKey('eyJtoken'); await searchTitles('one');
   assert.equal(calls[1].url.searchParams.get('api_key'), null);
   assert.equal(calls[1].opt.headers.Authorization, 'Bearer eyJtoken');
+});
+
+test('a token that contains the short key uses it, and falls back if TMDB refuses', async () => {
+  const token = aud => 'eyJhbGciOiJIUzI1NiJ9.' + btoa(JSON.stringify({ aud })) + '.sig', a = 'a'.repeat(32), b = 'b'.repeat(32);
+  assert.equal(shortKey(token(a)), a);
+  assert.equal(shortKey(token('nonsense')), '');
+  assert.equal(shortKey('eyJbroken'), '');
+  fake(answer(200, { results: [] }));
+  setKey(token(a)); await searchTitles('x');
+  assert.equal(calls[0].url.searchParams.get('api_key'), a);
+  assert.equal(calls[0].opt.headers.Authorization, undefined);
+  fake(answer(401), answer(200, { results: [] }));
+  setKey(token(b)); await searchTitles('x'); await searchTitles('y');
+  assert.deepEqual(calls.map(c => c.opt.headers.Authorization ? 'token' : 'short'), ['short', 'token', 'token']);
+});
+
+test('a request that hangs is given up on', async () => {
+  setKey('abc');
+  fake(Object.assign(new Error(), { name: 'TimeoutError' }));
+  await assert.rejects(searchTitles('hang'), { code: 'slow' });
+  assert.ok(calls[0].opt.signal instanceof AbortSignal);
 });
 
 test('a repeated lookup is not downloaded twice, a failed one is', async () => {
