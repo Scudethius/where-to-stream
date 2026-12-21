@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { identify, migrateMine } from '../js/services.js';
+import { cname, inSentence, matchCountries, km, guessHome, HUBS } from '../js/places.js';
+import { readOffers, filterOffers, byCountry, byService, bestOption } from '../js/listings.js';
+
+const p = (provider_id, provider_name) => ({ provider_id, provider_name, logo_path: '/' + provider_id + '.jpg' });
+const NETFLIX = p(8, 'Netflix'), NETFLIX_ADS = p(1796, 'Netflix Standard with Ads');
+const PRIME_US = p(9, 'Amazon Prime Video'), PRIME = p(119, 'Amazon Prime Video');
+const IPLAYER = p(38, 'BBC iPlayer'), STAN = p(21, 'Stan'), NEON = p(273, 'Neon TV');
+const APPLE_SUB = p(350, 'Apple TV'), APPLE_STORE = p(2, 'Apple TV Store');
+const where = (cc, extra) => ({ [cc]: { link: 'https://www.themoviedb.org/tv/1/watch?locale=' + cc, ...extra } });
+
+test('one service under several TMDB ids and tiers becomes one service', () => {
+  assert.equal(identify(PRIME_US).key, identify(PRIME).key);
+  assert.equal(identify(NETFLIX).key, identify(NETFLIX_ADS).key);
+  assert.equal(identify(p(531, 'Paramount Plus')).key, identify(p(2303, 'Paramount Plus Premium')).key);
+  assert.equal(identify(p(384, 'HBO Max')).key, identify(p(1899, 'Max')).key);
+  assert.equal(identify(p(386, 'Peacock Premium')).key, identify(p(387, 'Peacock Premium Plus')).key);
+});
+
+test('a store is not confused with a subscription from the same company', () => {
+  assert.notEqual(identify(APPLE_SUB).key, identify(APPLE_STORE).key);
+  assert.equal(identify(p(2, 'Apple TV')).key, identify(APPLE_STORE).key);
+  assert.equal(identify(p(350, 'Apple TV Plus')).key, identify(APPLE_SUB).key);
+  assert.notEqual(identify(p(10, 'Amazon Video')).key, identify(PRIME).key);
+});
+
+test('an add-on channel stays separate from the service itself', () => {
+  const direct = identify(p(531, 'Paramount Plus')), addon = identify(p(582, 'Paramount+ Amazon Channel'));
+  assert.notEqual(direct.key, addon.key);
+  assert.match(addon.label, /Paramount\+ via Prime Video/);
+  assert.equal(identify(p(1, 'Paramount Plus Apple TV Channel ')).label, 'Paramount+ via Apple TV');
+});
+
+test('look-alike names are not swallowed', () => {
+  assert.notEqual(identify(p(1, 'Maxdome')).key, 'hbo-max');
+  assert.notEqual(identify(p(2077, 'Pakistan TV')).key, 'stan');
+  assert.equal(identify(p(122, 'Hotstar')).key, identify(p(2336, 'JioHotstar')).key);
+  assert.notEqual(identify(p(1, 'Disney Plus Hotstar')).key, identify(p(337, 'Disney Plus')).key);
+});
+
+test('major covers the free broadcasters, not tiny local services', () => {
+  assert.ok(identify(IPLAYER).major);
+  assert.ok(identify(p(132, 'SBS On Demand')).major);
+  assert.ok(!identify(p(999, 'Tiny Local Cinema Online')).major);
+});
+
+test('services starred on the old site carry over', () => {
+  const keys = migrateMine(['netflix', 'amazon prime video', 'apple tv plus', 'stan', 'some local thing', 'netflix']).map(s => s.key);
+  assert.deepEqual(keys, ['netflix', 'prime-video', 'apple-tv', 'stan', 'some local thing']);
+  assert.deepEqual(migrateMine('junk'), []);
+});
+
+test('country search understands what people type', () => {
+  assert.deepEqual([...matchCountries('uk')], ['GB']);
+  assert.deepEqual([...matchCountries('usa')], ['US']);
+  assert.deepEqual([...matchCountries('us')], ['US']);
+  assert.deepEqual([...matchCountries('uae')], ['AE']);
+  assert.ok(matchCountries('korea').has('KR'));
+  assert.ok(matchCountries('turkey').has('TR'));
+  assert.ok(matchCountries('new z').has('NZ'));
+  assert.ok(!matchCountries('stan').has('PK'));
+  assert.equal(matchCountries('').size, 0);
+});
+
+test('names, sentences and distances', () => {
+  assert.equal(cname('HK'), 'Hong Kong');
+  assert.equal(inSentence('US'), 'the United States');
+  assert.equal(inSentence('NZ'), 'New Zealand');
+  assert.ok(Math.abs(km('AU', 'NZ') - 2150) < 120);
+  assert.equal(km('AU', 'AU'), 0);
+  assert.equal(km('AU', 'ZZ'), Infinity);
+  for (const [cc, [lat, lng]] of Object.entries(HUBS)) {
+    assert.match(cc, /^[A-Z]{2}$/);
+    assert.ok(Math.abs(lat) <= 78 && Math.abs(lng) <= 180, cc);
+  }
+});
+
+test('home comes from the time zone first, then the language', () => {
+  assert.equal(guessHome('Australia/Sydney', ['en-US']), 'AU');
+  assert.equal(guessHome('Etc/Unknown', ['zh-Hant-TW']), 'TW');
+  assert.equal(guessHome('Etc/Unknown', ['en']), 'US');
+});
+
+const results = {
+  ...where('AU', { flatrate: [STAN], buy: [APPLE_STORE], rent: [APPLE_STORE] }),
+  ...where('NZ', { flatrate: [NEON, NETFLIX, NETFLIX_ADS] }),
+  ...where('GB', { free: [IPLAYER], flatrate: [NETFLIX] }),
+  ...where('US', { flatrate: [PRIME_US], ads: [p(2100, 'Amazon Prime Video with Ads'), p(73, 'Tubi TV')] }),
+};
+
+test('offers are de-duplicated and sorted into the right kind', () => {
+  const offers = readOffers(results);
+  assert.equal(offers.filter(o => o.cc === 'NZ' && o.key === 'netflix').length, 1);
+  assert.deepEqual(offers.filter(o => o.cc === 'US' && o.kind === 'sub').map(o => o.key), ['prime-video']);
+  assert.deepEqual(offers.filter(o => o.cc === 'US' && o.kind === 'free').map(o => o.key), ['tubi']);
+  assert.deepEqual(readOffers(undefined), []);
+});
+
+test('scope and text filters', () => {
+  const offers = readOffers(results), mine = new Set(['netflix']);
+  assert.deepEqual([...new Set(filterOffers(offers, { scope: 'mine', mine }).map(o => o.key))], ['netflix']);
+  assert.ok(filterOffers(offers, { scope: 'all', mine }).length >= filterOffers(offers, { scope: 'major', mine }).length);
+  const uk = filterOffers(offers, { scope: 'all', mine, text: 'uk' });
+  assert.deepEqual([...new Set(uk.map(o => o.cc))], ['GB']);
+  assert.deepEqual([...new Set(filterOffers(offers, { scope: 'all', mine, text: 'netf' }).map(o => o.cc))].sort(), ['GB', 'NZ']);
+});
+
+test('a service you pay for is never hidden by "major"', () => {
+  const offers = readOffers(where('NZ', { flatrate: [p(5555, 'Tiny Local Cinema Online')] }));
+  const { key } = offers[0];
+  assert.equal(filterOffers(offers, { scope: 'major', mine: new Set() }).length, 0);
+  assert.equal(filterOffers(offers, { scope: 'major', mine: new Set([key]) }).length, 1);
+});
+
+test('an add-on channel is only "major" where the service itself is missing', () => {
+  const offers = readOffers({
+    ...where('GB', { flatrate: [p(531, 'Paramount Plus'), p(582, 'Paramount+ Amazon Channel')] }),
+    ...where('BE', { flatrate: [p(582, 'Paramount+ Amazon Channel')] }),
+  });
+  assert.deepEqual(filterOffers(offers, { scope: 'major', mine: new Set() }).map(o => o.cc + ' ' + o.label), ['GB Paramount+', 'BE Paramount+ via Prime Video']);
+  assert.equal(filterOffers(offers, { scope: 'all', mine: new Set() }).length, 3);
+});
+
+test('countries: yours first, then nearest', () => {
+  const rows = byCountry(readOffers(results).filter(o => o.kind === 'sub'), { home: 'AU', mine: new Set(['netflix']) });
+  assert.deepEqual(rows.map(r => r.cc), ['NZ', 'GB', 'AU', 'US']);
+  assert.equal(rows[0].services[0].key, 'netflix');
+  assert.deepEqual(rows.map(r => r.mine), [true, true, false, false]);
+});
+
+test('services: widest reach first', () => {
+  const rows = byService(readOffers(results).filter(o => o.kind === 'sub'), { mine: new Set(['stan']) });
+  assert.equal(rows[0].key, 'stan');
+  assert.equal(rows[1].key, 'netflix');
+  assert.equal(rows[1].countries.length, 2);
+});
+
+test('best option', () => {
+  const offers = readOffers(results);
+  const best = (home, ...mine) => { const b = bestOption(offers, { home, mine: new Set(mine) }); return b && [b.type, b.cc, b.offers.map(o => o.key).join()]; };
+  assert.deepEqual(best('AU', 'stan'), ['mine-home', 'AU', 'stan']);
+  assert.deepEqual(best('GB', 'prime-video'), ['free-home', 'GB', 'bbc-iplayer']);
+  assert.deepEqual(best('AU', 'netflix'), ['mine-away', 'NZ', 'netflix']);
+  assert.deepEqual(best('AU', 'mubi'), ['free-away', 'US', 'tubi']);
+  assert.deepEqual(best('AU'), ['sub-home', 'AU', 'stan']);
+  assert.deepEqual(best('FR'), ['free-away', 'GB', 'bbc-iplayer']);
+  assert.equal(bestOption([], { home: 'AU', mine: new Set() }), null);
+  const rentOnly = readOffers(where('AU', { rent: [APPLE_STORE] }));
+  assert.equal(bestOption(rentOnly, { home: 'AU', mine: new Set() }).type, 'pay-home');
+});

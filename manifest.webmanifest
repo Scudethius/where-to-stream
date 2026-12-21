@@ -1,0 +1,12 @@
+{
+  "name": "Where to stream",
+  "short_name": "Where to stream",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#cbe4ee",
+  "theme_color": "#cbe4ee",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

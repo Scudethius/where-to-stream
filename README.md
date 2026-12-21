@@ -1,14 +1,35 @@
-# Where to stream it
+# Where to stream
 
-Type any movie or TV show and see which streaming services carry it in which countries, split into subscription, free, rent and buy.
-
-Tap "Add to mine" on the services you pay for, then switch on "Only my services" to see just the countries where your own subscriptions carry it. "Major services only" (on by default) hides small local services.
+Type a movie or TV show. The page tells you which country to set your VPN to, on the services you already pay for, and draws it on a map. Below that is the full list: every country and service, split into subscription, free, rent and buy.
 
 ## Use it
-1. Open the page (`index.html`, or the GitHub Pages link once Pages is on).
-2. Make a free account at themoviedb.org, then Settings → API → request a key for personal use.
-3. Paste the key into the page's key box. It's saved only in your own browser and sent only to TMDB.
+1. Open the page (the GitHub Pages link, or `npm start` and go to http://localhost:8080). Opening `index.html` as a file won't work, because browsers block the page's scripts there.
+2. Paste a free TMDB key. The page shows you how to get one. It's saved only in your browser and sent only to TMDB.
+3. Choose your home country and your services at the top of the page.
+
+## How the answer is picked
+First match wins:
+1. On one of your services at home
+2. Free at home
+3. On one of your services abroad, nearest country first
+4. Free abroad
+5. On another service, or to rent or buy
+
+"Major" hides small local services. It never hides one of yours.
+
+## Files
+| File | What it does |
+|---|---|
+| `js/listings.js` | Works out the answer and the lists |
+| `js/services.js` | Merges TMDB's duplicate entries into real services. Add a service to "Major" here |
+| `js/places.js` | Country names, nicknames ("UK"), distances, home country |
+| `js/tmdb.js` | The only file that uses the network |
+| `js/map.js`, `world.json` | The map. `tools/build-map.mjs` regenerates `world.json` |
+| `js/app.js`, `style.css` | The page itself |
+
+There's no build step: what's in the repo is what runs. `npm test` checks the logic.
 
 ## Notes
 - Streaming data from JustWatch, through TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - Many streaming services' terms forbid using a VPN to reach another country's catalogue, even with a paid account. Check your service's terms.
+- Map shapes: Natural Earth (public domain). Typeface: Radio Canada (SIL Open Font License, `fonts/OFL.txt`).
