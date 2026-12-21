@@ -14,11 +14,14 @@ const twice = list => list.map(([x, y, steps]) => `M${x} ${y}l${steps}M${x + W} 
 // The map's left edge falls in the open Pacific or the open Atlantic, never through a continent people look for.
 const SEAMS = [(-169 + 180) * 10, (-28 + 180) * 10];
 
-export async function createMap(svg, { describe, onPick, tip }) {
+export async function createMap(svg, sea, { describe, onPick, tip }) {
   const world = await (await fetch(new URL('../world.json', import.meta.url))).json();
   const parts = new Map();
 
-  const grid = el('path', { class: 'grid' }, svg);
+  // Shallow water around every coast, on its own layer so it is never redrawn when countries change colour.
+  const coast = Object.values(world.shapes).map(twice).join('').replace(/(M[^M]+)/g, '$1z');
+  for (const cls of ['shoal far', 'shoal near']) el('path', { class: cls, d: coast }, sea);
+  const grid = el('path', { class: 'grid' }, sea);
   const lines = [];
   for (let x = 0; x <= 2 * W; x += 300) lines.push(`M${x} ${-H}V${2 * H}`);
   for (const lat of [-30, 0, 30, 60]) lines.push(`M0 ${project(lat, 0)[1]}H${2 * W}`);
@@ -51,9 +54,8 @@ export async function createMap(svg, { describe, onPick, tip }) {
     const h = w / aspect;
     const x = Math.min(seam + W - w, Math.max(seam, (hx + tx) / 2 - w / 2));
     const y = h >= H ? (H - h) / 2 : Math.min(H - h, Math.max(0, (hy + ty) / 2 - h / 2));
-    svg.setAttribute('viewBox', [x, y, w, h].map(n => n.toFixed(1)).join(' '));
     const u = w / width; // map units per screen pixel, so text and dots keep their size
-    svg.style.setProperty('--u', u);
+    for (const s of [svg, sea]) { s.setAttribute('viewBox', [x, y, w, h].map(n => n.toFixed(1)).join(' ')); s.style.setProperty('--u', u); }
 
     marks.replaceChildren();
     const label = (cc, px, py, text, cls, dy) => {

@@ -14,8 +14,9 @@ const put = v => Array.isArray(v) ? v.map(put).join('') : v instanceof Safe ? v.
 const html = (strings, ...values) => new Safe(strings.reduce((out, s, i) => out + put(values[i - 1]) + s));
 const fill = (node, content) => { node.innerHTML = put(content); };
 const picture = (path, size, w, h) => img(path, size) && html`<img src="${img(path, size)}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
+const icon = name => html`<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const plural = (n, one, many = one + 's') => n.toLocaleString('en') + ' ' + (n === 1 ? one : many);
-const list = new Intl.ListFormat('en', { type: 'conjunction' }), either = new Intl.ListFormat('en', { type: 'disjunction' });
+const list = new Intl.ListFormat('en', { type: 'conjunction' });
 
 // ---- Settings, kept in this browser only.
 const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } };
@@ -49,17 +50,34 @@ function show(page) {
   $('setup').hidden = page !== 'setup';
   $('forget').hidden = !key;
   $('matches').hidden = page !== 'search';
-  $('answer').hidden = $('listings').hidden = $('legend').hidden = page !== 'title';
+  $('answer').hidden = page !== 'title' && page !== 'loading';
+  $('answer').setAttribute('aria-busy', page === 'loading');
+  $('listings').hidden = $('legend').hidden = page !== 'title';
+  $('key-close').hidden = !key;
+  $('clear').hidden = !$('q').value;
   $('recent').hidden = page !== 'start' || !settings.recent.length;
   if (page !== 'title') { map?.paint(new Map()); map?.course(settings.home, null); }
   if (page !== 'title') document.title = 'Where to stream';
 }
-function status(text) { $('status').hidden = !text; $('status').textContent = text || ''; }
-function fail(error) {
-  if (error.name === 'AbortError') return;
+// One line of news under the search box, with a "Try again" button when that could help.
+let retry;
+function status(text, again) {
+  retry = again;
+  $('notice').hidden = !text;
+  $('status').textContent = text || '';
+  $('retry').hidden = !again;
+}
+$('retry').addEventListener('click', () => retry?.());
+let slow;
+function busy(on) {
+  clearTimeout(slow);
+  $('search').setAttribute('aria-busy', on);
+  if (on) slow = setTimeout(() => status('Still looking. A VPN can slow this down.'), 4000);
+}
+function fail(error, again) {
   if (!error.code) console.error(error);
   if (error.code === 'key') { key = ''; show('setup'); keyError(error.message); return; }
-  status(error.code ? error.message : 'Something went wrong on this page. Reload it and try again.');
+  status(error.code ? error.message : 'Something went wrong on this page. Reload it and try again.', error.code && error.code !== 'missing' && again);
 }
 
 // ---- Addresses: "#" start, "#q=mob" search, "#tv/123" or "#tv/123/2" title and season, "#key" setup.
@@ -68,7 +86,9 @@ function route() {
   try { hash = decodeURIComponent(hash); } catch { /* a stray % in the address: use it as it is */ }
   const title = hash.match(/^(tv|movie)\/(\d+)(?:\/(\d+))?$/);
   turn++;
+  busy(false);
   status('');
+  if ($('services').open) $('services').close();
   if (!key || hash === 'key') return show('setup');
   if (title) return openTitle(title[1], title[2], Number(title[3] || 0));
   if (hash.startsWith('q=')) { $('q').value = hash.slice(2); return search(); }
@@ -76,15 +96,20 @@ function route() {
   show('start');
   renderRecent();
 }
-addEventListener('hashchange', route);
+let cameFrom = false; // is there an earlier page of ours to go back to?
+addEventListener('hashchange', () => { cameFrom = true; route(); });
+$('key-close').addEventListener('click', () => { if (cameFrom) history.back(); else location.hash = ''; });
 
 // ---- Search as you type.
-let timer, inflight;
+let timer;
 $('q').addEventListener('input', () => {
   clearTimeout(timer);
-  inflight?.abort();
-  timer = setTimeout(goSearch, 250);
+  const q = $('q').value.trim();
+  $('clear').hidden = !$('q').value;
+  if (q && state.page !== 'search') startSearch(); // answer the first key press at once, before there are results
+  timer = setTimeout(goSearch, q ? 180 : 0);
 });
+$('clear').addEventListener('click', () => { clearTimeout(timer); $('q').value = ''; goSearch(); $('clear').hidden = true; $('q').focus(); });
 $('search').addEventListener('submit', async e => {
   e.preventDefault();
   clearTimeout(timer);
@@ -94,27 +119,43 @@ $('search').addEventListener('submit', async e => {
 });
 function goSearch() {
   const q = $('q').value.trim();
-  if (!q) { if (state.page === 'search') location.hash = ''; return; }
+  if (!q) { if (state.page === 'search') { if (location.hash) location.hash = ''; else route(); } return; }
   // The first letters add a step to the back button; the rest of the typing doesn't.
-  history[state.page === 'search' ? 'replaceState' : 'pushState'](null, '', '#q=' + encodeURIComponent(q));
+  history[location.hash.startsWith('#q=') ? 'replaceState' : 'pushState'](null, '', '#q=' + encodeURIComponent(q));
+  cameFrom = true;
   turn++;
   return search();
 }
 async function search() {
   const mine = turn, q = $('q').value.trim();
-  inflight?.abort();
-  inflight = new AbortController();
-  if (state.page !== 'search') { fill($('matches'), ''); show('search'); }
-  if (!$('matches').children.length) status('Searching…');
+  if (state.page !== 'search') startSearch();
+  busy(true);
   try {
-    const found = await searchTitles(q, inflight.signal);
+    const found = await searchTitles(q);
     if (mine !== turn) return;
+    busy(false);
+    for (const m of found) known.set(m.type + m.id, m);
+    if (found.length === 1) getTitle(found[0].type, found[0].id).catch(() => {}); // almost certainly the next click
     status(found.length ? '' : `No movie or show called “${q}”. Check the spelling, or try fewer words.`);
     fill($('matches'), found.map(m => html`<li><a href="#${m.type}/${m.id}">
       <span class="thumb">${picture(m.poster, 'w92', 46, 69)}</span>
       <span><b>${m.name}</b><small>${[m.type === 'tv' ? 'TV show' : 'Movie', m.year].filter(Boolean).join(', ')}</small></span></a></li>`));
     return found;
-  } catch (e) { if (mine === turn) { fill($('matches'), ''); fail(e); } }
+  } catch (e) { if (mine === turn) { busy(false); fill($('matches'), ''); fail(e, search); } }
+}
+function startSearch() {
+  show('search');
+  status('');
+  fill($('matches'), [1, 2, 3, 4].map(() => html`<li class="ghost" aria-hidden="true"><span class="thumb"></span><span><b></b><small></small></span></li>`));
+}
+// Names and posters already on screen, so a title page can start drawing before its listings arrive.
+const known = new Map(settings.recent.map(m => [m.type + m.id, m]));
+// Start loading a title the moment a finger or pointer lands on it.
+for (const type of ['pointerdown', 'pointerover']) {
+  $('matches').addEventListener(type, e => {
+    const m = e.target.closest('a')?.hash.match(/^#(tv|movie)\/(\d+)$/);
+    if (m) getTitle(m[1], m[2]).catch(() => {});
+  });
 }
 function renderRecent() {
   fill($('recent-list'), settings.recent.map(m => html`<li><a href="#${m.type}/${m.id}" title="${m.name}">${picture(m.poster, 'w185', 92, 138) || html`<span>${m.name}</span>`}<span class="unseen">${m.name}</span></a></li>`));
@@ -123,11 +164,20 @@ function renderRecent() {
 // ---- One title.
 async function openTitle(type, id, season) {
   const mine = turn, same = state.title?.type === type && String(state.title.id) === id;
-  if (!same) { fill($('matches'), ''); show('loading'); status('Looking it up…'); }
+  if (!same) {
+    fill($('matches'), '');
+    const early = known.get(type + id);
+    renderTitle(early ? { genres: [], seasons: [], ...early } : null);
+    for (const part of ['say', 'say-on', 'say-more', 'say-actions', 'say-skipped']) $(part).textContent = '';
+    show('loading');
+    scrollTo(0, 0);
+  }
+  busy(true);
   try {
     const title = await getTitle(type, id);
     const results = season ? await getSeason(id, season) : title.results;
     if (mine !== turn) return;
+    busy(false);
     Object.assign(state, { title, season, offers: readOffers(results), links: results });
     if (!same) {
       state.text = $('filter').value = '';
@@ -136,22 +186,22 @@ async function openTitle(type, id, season) {
       settings.recent = [{ type, id: title.id, name, year, poster }, ...settings.recent.filter(r => r.type !== type || r.id !== title.id)].slice(0, 8);
       save();
     }
-    const kinds = new Set(state.offers.map(o => o.kind));
-    if (!same || !kinds.has(state.kind)) state.kind = Object.keys(KINDS).find(k => kinds.has(k)) || 'sub';
+    // Open the list on whatever the headline recommends, so the list and map back it up.
+    if (!same || !state.offers.some(o => o.kind === state.kind)) state.kind = (answer()?.offers[0] ?? state.offers[0])?.kind || 'sub';
     status('');
     show('title');
-    renderTitle();
+    renderTitle(title);
     renderAnswer();
     renderListings();
-    if (!same) { scrollTo(0, 0); $('name').focus({ preventScroll: true }); }
-  } catch (e) { if (mine === turn) { if (!same) show('loading'); fail(e); } }
+    if (!same) $('name').focus({ preventScroll: true });
+  } catch (e) { if (mine === turn) { busy(false); if (!same) { state.title = null; $('answer').hidden = true; } fail(e, route); } }
 }
-function renderTitle() {
-  const t = state.title;
-  document.title = t.name + ' – Where to stream';
+function renderTitle(t) {
+  t ||= { name: '', genres: [], seasons: [] };
+  if (t.name) document.title = t.name + ' – Where to stream';
   $('name').textContent = t.name;
-  $('about').textContent = [t.type === 'tv' ? 'TV show' : 'Movie', t.year, ...t.genres.slice(0, 2)].filter(Boolean).join(', ');
-  fill($('poster'), picture(t.poster, 'w185', 92, 138));
+  $('about').textContent = [t.type && (t.type === 'tv' ? 'TV show' : 'Movie'), t.year, ...t.genres.slice(0, 2)].filter(Boolean).join(', ');
+  fill($('poster'), picture(t.poster, 'w342', 112, 168));
   $('season-label').hidden = t.seasons.length < 2;
   fill($('season'), [html`<option value="0">Any season</option>`, t.seasons.map(s => html`<option value="${s.number}">${s.name}</option>`)]);
   $('season').value = state.season;
@@ -168,43 +218,41 @@ function distance(cc) {
   const n = inMiles ? far / 1.609 : far, round = n < 1000 ? 10 : 100;
   return Math.max(round, Math.round(n / round) * round).toLocaleString('en') + (inMiles ? ' mi' : ' km');
 }
-const away = cc => { const d = distance(cc); return d && `, about ${d} away`; };
+const away = cc => { const d = distance(cc); return d && `About ${d} away.`; };
 const linkFor = cc => { const l = state.links?.[cc]?.link; return /^https:\/\//.test(l || '') ? l : 'https://www.themoviedb.org/'; };
 
+const answer = () => bestOption(state.offers, { home: settings.home, mine: mineKeys(), skip: new Set(settings.skip) });
 function renderAnswer() {
-  const { home } = settings, mine = mineKeys(), skip = new Set(settings.skip), best = bestOption(state.offers, { home, mine, skip });
+  const { home } = settings, mine = mineKeys(), skip = new Set(settings.skip), best = answer();
   const what = state.season ? 'this season' : 'it';
   let say, more = [];
   if (!best && state.offers.length) {
     say = 'Only in countries you’ve skipped';
-    more = ['Every country that has ' + what + ' is on your “not on my VPN” list.'];
+    more = ['Every country that has ' + what + ' is on your list of countries your VPN doesn’t have.'];
   } else if (!best) {
     say = state.season ? 'This season isn’t listed anywhere' : 'Not listed anywhere yet';
     more = ['No country has ' + what + ' to stream, rent or buy right now.'];
   } else {
-    const names = best.offers.slice(0, 3).map(o => o.label), on = list.format(names), or = either.format(names);
     const there = inSentence(best.cc), others = best.countries - 1;
     const onMine = state.offers.some(o => mine.has(o.key) && (o.kind === 'sub' || o.kind === 'free'));
     const noneMine = !mine.size ? '' : onMine ? `Your services only have ${what} in countries you’ve skipped.` : `None of your services have ${what} in any country.`;
-    say = {
-      'mine-home': `It’s on ${on} at home`, 'free-home': `Free at home on ${on}`, 'sub-home': `At home it’s on ${on}`, 'pay-home': 'Rent or buy it at home',
-      'mine-away': `Set your VPN to ${there}`, 'free-away': `Free in ${there}`, 'sub-away': `Set your VPN to ${there}`, 'pay-away': `Rent or buy it in ${there}`,
-    }[best.type];
-    more = {
-      'mine-home': ['No VPN needed.', others > 0 && `Your services also have it in ${plural(others, 'other country', 'other countries')}.`],
-      'free-home': ['No VPN or subscription needed.'],
-      'sub-home': [noneMine],
-      'pay-home': [noneMine || 'No subscription service has it in any country.', `At home you can get it from ${or}.`],
-      'mine-away': [`It’s on ${on} there${away(best.cc)}.`, others > 0 && `Your services also have it in ${plural(others, 'other country', 'other countries')}.`],
-      'free-away': [noneMine, `Set your VPN to ${there} and it’s free on ${or}${away(best.cc)}.`],
-      'sub-away': [noneMine, `It’s on ${on} there${away(best.cc)}.`],
-      'pay-away': [noneMine, `It’s sold there by ${or}${away(best.cc)}.`],
+    const elsewhere = others > 0 && `Your services also have it in ${plural(others, 'other country', 'other countries')}.`;
+    [say, more] = {
+      'mine-home': ['Watch it at home', ['No VPN needed.', elsewhere]],
+      'free-home': ['Free at home', ['No VPN or subscription needed.']],
+      'sub-home': ['Available at home', [noneMine, 'You’d need a subscription.']],
+      'pay-home': ['Rent or buy it at home', [noneMine || 'No subscription service has it in any country.']],
+      'mine-away': [`Set your VPN to ${there}`, [away(best.cc), elsewhere]],
+      'free-away': [`Free in ${there}`, [noneMine, 'Set your VPN there and you won’t need a subscription.', away(best.cc)]],
+      'sub-away': [`Set your VPN to ${there}`, [noneMine, 'You’d need a subscription there.', away(best.cc)]],
+      'pay-away': [`Rent or buy it in ${there}`, [noneMine, away(best.cc)]],
     }[best.type];
   }
   $('say').textContent = say;
+  fill($('say-on'), best && best.offers.slice(0, 3).map(o => html`<li>${logo(o, 44)}<span><span class="unseen">On </span>${o.label}</span></li>`));
   $('say-more').textContent = more.filter(Boolean).join(' ');
   fill($('say-actions'), [
-    best && html`<a class="button" href="${linkFor(best.cc)}" target="_blank" rel="noopener">See the ${cname(best.cc)} listing</a>`,
+    best && html`<a class="button strong" href="${linkFor(best.cc)}" target="_blank" rel="noopener">See the ${cname(best.cc)} listing ${icon('out')}</a>`,
     best?.type.endsWith('away') && html`<button type="button" class="quiet" data-skip="${best.cc}">Not on my VPN</button>`,
     !mine.size && html`<button type="button" class="quiet" data-do="services">Choose my services</button>`,
   ]);
@@ -243,19 +291,19 @@ function renderListings() {
     const row = r => html`<li data-cc="${r.cc}">
       <a href="${linkFor(r.cc)}" target="_blank" rel="noopener">${cname(r.cc)}</a>
       <small>${r.cc === home ? 'Home' : settings.skip.includes(r.cc) ? 'Not on VPN' : distance(r.cc)}</small>
-      <ul>${r.services.map(s => html`<li class="${mine.has(s.key) ? 'is-mine' : ''}">${logo(s, 24)}${s.label}</li>`)}</ul></li>`;
+      <ul>${r.services.map(s => html`<li class="${mine.has(s.key) ? 'is-mine' : ''}">${logo(s, 28)}${s.label}</li>`)}</ul></li>`;
     const yours = countries.filter(r => r.mine), rest = countries.filter(r => !r.mine);
     fill($('list'), [
-      yours.length > 0 && html`<h2>On your services, nearest first</h2><ul class="countries">${yours.map(row)}</ul>`,
-      rest.length > 0 && html`<h2>${yours.length || mine.size ? 'On other services' : 'Every country'}, nearest first</h2><ul class="countries">${rest.map(row)}</ul>`,
+      yours.length > 0 && html`<h2 class="k-mine">On your services, nearest first</h2><ul class="countries">${yours.map(row)}</ul>`,
+      rest.length > 0 && html`<h2 class="${mine.size ? 'k-other' : 'k-mine'}">${mine.size ? 'On other services' : 'Every country'}, nearest first</h2><ul class="countries">${rest.map(row)}</ul>`,
     ]);
   } else {
     const link = cc => html`<a href="${linkFor(cc)}" target="_blank" rel="noopener" data-cc="${cc}">${cname(cc)}</a> `;
     fill($('list'), html`<ul class="services">${services.map(s => html`<li data-cc="${s.countries.join(' ')}">
       ${logo(s, 44)}<div><h2>${s.label}</h2><small>${plural(s.countries.length, 'country', 'countries')}</small></div>
-      <button type="button" class="quiet" data-star="${s.key}" aria-pressed="${s.mine}">${s.mine ? 'My service' : 'Add to mine'}</button>
+      <button type="button" class="quiet" data-star="${s.key}" aria-pressed="${s.mine}">${s.mine && icon('check')}${s.mine ? 'My service' : 'Add to mine'}</button>
       <p>${s.countries.slice(0, 14).map(link)}</p>
-      ${s.countries.length > 14 && html`<details><summary>${s.countries.length - 14} more countries</summary><p>${s.countries.slice(14).map(link)}</p></details>`}</li>`)}</ul>`);
+      ${s.countries.length > 14 && html`<details><summary><span class="more">Show ${s.countries.length - 14} more</span><span class="less">Show fewer</span></summary><p>${s.countries.slice(14).map(link)}</p></details>`}</li>`)}</ul>`);
   }
 }
 function renderEmpty(mine) {
@@ -306,37 +354,51 @@ for (const type of ['pointerover', 'focusin']) {
 for (const type of ['pointerleave', 'focusout']) $('list').addEventListener(type, () => map?.highlight(null));
 const codesAt = node => { const row = node.closest('[data-cc]'); return row && new Set(row.dataset.cc.split(' ')); };
 
-// ---- Home and my services.
+// ---- Your setup: home country, services, and countries the VPN doesn't have.
 fill($('home'), Object.keys(HUBS).sort(byName).map(cc => html`<option value="${cc}">${cname(cc)}</option>`));
 $('home').value = settings.home;
-$('home').addEventListener('change', e => {
-  settings.home = e.target.value; save();
-  if (state.page === 'title') { renderAnswer(); renderListings(); } else map?.course(settings.home, null);
-});
+$('home').addEventListener('change', e => { settings.home = e.target.value; save(); renderYou(); loadChoices(); });
+
+// The button in the header: home country and the services themselves.
+function renderYou() {
+  const n = settings.mine.length, some = settings.mine.filter(s => s.logo).slice(0, 3);
+  fill($('open-services'), html`${icon('home')}<span class="unseen">Your setup: </span><span class="where">${cname(settings.home)}</span>
+    <span class="stack">${some.map(s => logo(s, 26))}${n > 0 && html`<b>${n}<span class="unseen"> ${n === 1 ? 'service' : 'services'}</span></b>`}${!n && html`<b class="add">Add services</b>`}</span>`);
+  $('open-services').dataset.count = n;
+}
+renderYou();
 
 function toggleMine(service) {
   const had = settings.mine.some(s => s.key === service.key);
   settings.mine = had ? settings.mine.filter(s => s.key !== service.key) : [...settings.mine, service];
   save();
-  $('mine-count').textContent = settings.mine.length;
+  renderYou();
 }
-$('mine-count').textContent = settings.mine.length;
 
-let choices = [];
-async function openServices() {
-  const merge = lists => { const m = new Map(); for (const s of lists.flat()) if (!m.get(s.key)?.logo) m.set(s.key, s); return [...m.values()]; };
-  const here = state.offers.map(({ key: k, label, logo: l }) => ({ key: k, label, logo: l }));
-  const start = settings.mine;
-  choices = merge([start, MAJORS]);
+let choices = [], first = [];
+function openServices() {
+  first = settings.mine; // yours stay at the top, and don't jump about while you tick
+  choices = [];
   $('find-service').value = '';
-  renderChoices();
-  $('services').showModal();
+  $('home').value = settings.home;
+  renderSkipped();
+  loadChoices();
+  if (!$('services').open) $('services').showModal();
+  $('services').querySelector('.scroll').scrollTop = 0;
+}
+async function loadChoices() {
+  const merge = lists => { const m = new Map(); for (const s of lists.flat()) if (!m.get(s.key)?.logo) m.set(s.key, s); return [...m.values()]; };
+  const here = state.offers.map(({ key: k, label, logo: l }) => ({ key: k, label, logo: l })), home = settings.home;
+  if (!choices.length) { choices = merge([first, MAJORS]); renderChoices(); }
+  if (!key) return;
   try {
-    const local = key ? (await getServices(settings.home)).map(p => ({ ...identify(p), logo: p.logo_path })) : [];
-    choices = merge([start, local, MAJORS, here]);
+    const local = (await getServices(home)).map(p => ({ ...identify(p), logo: p.logo_path }));
+    if (home !== settings.home) return;
+    choices = merge([first, local, MAJORS, here]);
     // Services saved by the old version had no logo; pick it up now.
     settings.mine = settings.mine.map(s => ({ ...s, logo: s.logo || choices.find(c => c.key === s.key)?.logo }));
     save();
+    renderYou();
     renderChoices();
   } catch (e) { if (!e.code) console.error(e); /* the built-in list is still there */ }
 }
@@ -344,19 +406,27 @@ function renderChoices() {
   const q = plain($('find-service').value), mine = mineKeys();
   const hits = choices.filter(s => !q || wordStart(plain(s.label), q)).slice(0, 80);
   fill($('service-list'), hits.length
-    ? hits.map(s => html`<li><label>${logo(s, 32)}<span>${s.label}</span><input type="checkbox" value="${s.key}" ${mine.has(s.key) && new Safe('checked')}></label></li>`)
-    : html`<li class="soft">No service by that name in ${inSentence(settings.home)}.</li>`);
+    ? hits.map(s => html`<li><label><input type="checkbox" value="${s.key}" ${mine.has(s.key) && new Safe('checked')}>${logo(s, 40)}<span>${s.label}</span>${icon('check')}</label></li>`)
+    : html`<li class="none soft">No service by that name in ${inSentence(settings.home)}.</li>`);
 }
+function renderSkipped() {
+  $('skipped').hidden = !settings.skip.length;
+  fill($('skipped-list'), settings.skip.map(cc => html`<li><button type="button" class="quiet" data-allow="${cc}" aria-label="Stop skipping ${cname(cc)}">${cname(cc)}${icon('x')}</button></li>`));
+}
+$('skipped-list').addEventListener('click', e => {
+  const cc = e.target.closest('[data-allow]')?.dataset.allow;
+  if (cc) { settings.skip = settings.skip.filter(s => s !== cc); save(); renderSkipped(); $('services-h').focus(); }
+});
 $('open-services').addEventListener('click', openServices);
 $('find-service').addEventListener('input', renderChoices);
-$('find-service').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 $('service-list').addEventListener('change', e => {
   const { key: k, label, logo: l } = choices.find(s => s.key === e.target.value);
   toggleMine({ key: k, label, logo: l });
 });
-$('services').addEventListener('click', e => { if (e.target === $('services')) $('services').close(); });
+// Closes with the X, Done, Escape, a tap outside, or the phone's back button.
+$('services').addEventListener('click', e => { if (e.target === $('services') || e.target.closest('[data-close]')) $('services').close(); });
 $('services').addEventListener('close', () => {
-  if (state.page === 'title') { renderAnswer(); renderListings(); }
+  if (state.page === 'title') { renderAnswer(); renderListings(); } else map?.course(settings.home, null);
 });
 
 // ---- TMDB key.
@@ -378,7 +448,7 @@ $('forget').addEventListener('click', () => { key = ''; writeKey(''); setKey('')
 
 // ---- Start. The map loads alongside; the page works without it.
 route();
-createMap($('map'), {
+createMap($('map'), $('sea'), {
   tip: $('tip'),
   describe(cc) {
     const name = document.createElement('b'), what = document.createElement('span');
