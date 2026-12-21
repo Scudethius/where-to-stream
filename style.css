@@ -89,6 +89,7 @@ input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--magenta)
 #season-label{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--soft)}
 #season{min-height:38px;color:var(--ink);background:transparent;max-width:200px}
 #season option{background:var(--deep)}
+#say-skipped:empty{display:none}
 #say-more{font-size:1.125rem;max-width:32rem}
 .actions{display:flex;flex-wrap:wrap;gap:10px}
 

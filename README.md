@@ -17,6 +17,8 @@ First match wins:
 
 "Major" hides small local services. It never hides one of yours.
 
+A country you mark "Not on my VPN" is skipped from then on. Small overseas territories, such as French Polynesia, are only suggested when nowhere else has the title.
+
 ## Files
 | File | What it does |
 |---|---|

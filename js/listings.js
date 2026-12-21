@@ -60,22 +60,28 @@ export function byService(offers, { mine }) {
   return [...rows.values()].sort((a, b) => b.mine - a.mine || b.countries.length - a.countries.length || a.label.localeCompare(b.label));
 }
 
+// Small overseas territories that a VPN is less likely to offer: suggested only when nowhere else will do.
+const LAST_RESORT = new Set(['GF', 'GG', 'GI', 'GP', 'MQ', 'PF', 'RE', 'SM', 'TC', 'VA', 'YT']);
+
 // The single most useful answer: the cheapest way to watch, preferring no VPN, then the nearest country.
-export function bestOption(offers, { home, mine }) {
+// skip: countries the reader has said their VPN doesn't have.
+export function bestOption(offers, { home, mine, skip = new Set() }) {
   const is = { mine: o => mine.has(o.key) && (o.kind === 'sub' || o.kind === 'free'), free: o => o.kind === 'free', sub: o => o.kind === 'sub', pay: o => o.kind === 'rent' || o.kind === 'buy' };
-  const order = mine.size
+  const types = mine.size
     ? ['mine-home', 'free-home', 'mine-away', 'free-away', 'sub-home', 'pay-home', 'sub-away', 'pay-away']
     : ['free-home', 'sub-home', 'free-away', 'sub-away', 'pay-home', 'pay-away'];
-  for (const type of order) {
+  for (const type of types) {
     const [what, place] = type.split('-');
-    const hits = offers.filter(o => is[what](o) && (o.cc === home) === (place === 'home'));
+    const hits = offers.filter(o => is[what](o) && (place === 'home' ? o.cc === home : o.cc !== home && !skip.has(o.cc)));
     if (!hits.length) continue;
-    const { cc } = hits.reduce((a, b) => (nearest(home)(b, a) < 0 ? b : a));
-    const seen = new Set();
+    const order = (a, b) => LAST_RESORT.has(a.cc) - LAST_RESORT.has(b.cc) || nearest(home)(a, b);
+    const { cc } = hits.reduce((a, b) => (order(b, a) < 0 ? b : a));
+    const here = hits.filter(o => o.cc === cc), keys = new Set(here.map(o => o.key)), seen = new Set();
     return {
       type, cc,
-      offers: hits.filter(o => o.cc === cc && !seen.has(o.key) && seen.add(o.key)).sort(mineThenMajor(mine)),
-      countries: new Set(offers.filter(is[what]).map(o => o.cc)).size,
+      // Leave out "Paramount+ via Prime Video" when Paramount+ itself is there, unless it's the one they pay for.
+      offers: here.filter(o => (mine.has(o.key) || !o.key.includes('@') || !keys.has(o.key.split('@')[0])) && !seen.has(o.key) && seen.add(o.key)).sort(mineThenMajor(mine)),
+      countries: new Set(offers.filter(o => is[what](o) && (o.cc === home || !skip.has(o.cc))).map(o => o.cc)).size,
     };
   }
   return null;

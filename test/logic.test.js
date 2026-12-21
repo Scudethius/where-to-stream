@@ -36,13 +36,15 @@ test('an add-on channel stays separate from the service itself', () => {
 test('look-alike names are not swallowed', () => {
   assert.notEqual(identify(p(1, 'Maxdome')).key, 'hbo-max');
   assert.notEqual(identify(p(2077, 'Pakistan TV')).key, 'stan');
+  assert.notEqual(identify(p(483, 'MAX Stream')).key, 'hbo-max'); // an Indonesian service
+  assert.notEqual(identify(p(2284, 'HBO Max on U-Next')).key, 'hbo-max');
   assert.equal(identify(p(122, 'Hotstar')).key, identify(p(2336, 'JioHotstar')).key);
   assert.notEqual(identify(p(1, 'Disney Plus Hotstar')).key, identify(p(337, 'Disney Plus')).key);
 });
 
 test('major covers the free broadcasters, not tiny local services', () => {
   assert.ok(identify(IPLAYER).major);
-  assert.ok(identify(p(132, 'SBS On Demand')).major);
+  for (const name of ['SBS On Demand', '10', '5', 'RTL+', 'TF1+', 'Movistar Plus+', 'Rakuten Viki', 'Rai Play']) assert.ok(identify(p(4000, name)).major, name);
   assert.ok(!identify(p(999, 'Tiny Local Cinema Online')).major);
 });
 
@@ -135,6 +137,23 @@ test('services: widest reach first', () => {
   assert.equal(rows[0].key, 'stan');
   assert.equal(rows[1].key, 'netflix');
   assert.equal(rows[1].countries.length, 2);
+});
+
+test('best option: a skipped country is passed over, overseas territories come last', () => {
+  const everywhere = readOffers({ ...where('PF', { flatrate: [NETFLIX] }), ...where('NZ', { flatrate: [NETFLIX] }), ...where('JP', { flatrate: [NETFLIX] }) });
+  const best = (home, offers, ...skip) => bestOption(offers, { home, mine: new Set(['netflix']), skip: new Set(skip) })?.cc;
+  assert.equal(best('AU', everywhere), 'NZ');
+  assert.equal(best('AU', everywhere, 'NZ'), 'JP');
+  assert.equal(best('AU', everywhere, 'NZ', 'JP'), 'PF');
+  assert.equal(best('AU', everywhere, 'NZ', 'JP', 'PF'), undefined);
+  assert.equal(best('NZ', everywhere, 'NZ'), 'NZ', 'home needs no VPN');
+});
+
+test('best option does not repeat a service with its add-on channels', () => {
+  const offers = readOffers(where('AU', { flatrate: [p(531, 'Paramount Plus'), p(582, 'Paramount+ Amazon Channel')] }));
+  assert.deepEqual(bestOption(offers, { home: 'AU', mine: new Set() }).offers.map(o => o.label), ['Paramount+']);
+  const [addon] = offers.filter(o => o.key.includes('@'));
+  assert.deepEqual(bestOption(offers, { home: 'AU', mine: new Set([addon.key]) }).offers.map(o => o.key), [addon.key]);
 });
 
 test('best option', () => {

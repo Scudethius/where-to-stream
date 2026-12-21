@@ -29,7 +29,9 @@ const settings = read('wts', null) || {
   scope: read('onlyMine', false) ? 'mine' : read('major', true) ? 'major' : 'all',
   view: 'country',
   recent: [],
+  skip: [], // countries their VPN doesn't have
 };
+settings.skip ||= [];
 const save = () => write('wts', settings);
 const mineKeys = () => new Set(settings.mine.map(s => s.key));
 let key = readKey();
@@ -170,16 +172,20 @@ const away = cc => { const d = distance(cc); return d && `, about ${d} away`; };
 const linkFor = cc => { const l = state.links?.[cc]?.link; return /^https:\/\//.test(l || '') ? l : 'https://www.themoviedb.org/'; };
 
 function renderAnswer() {
-  const { home } = settings, mine = mineKeys(), best = bestOption(state.offers, { home, mine });
+  const { home } = settings, mine = mineKeys(), skip = new Set(settings.skip), best = bestOption(state.offers, { home, mine, skip });
   const what = state.season ? 'this season' : 'it';
   let say, more = [];
-  if (!best) {
+  if (!best && state.offers.length) {
+    say = 'Only in countries you’ve skipped';
+    more = ['Every country that has ' + what + ' is on your “not on my VPN” list.'];
+  } else if (!best) {
     say = state.season ? 'This season isn’t listed anywhere' : 'Not listed anywhere yet';
     more = ['No country has ' + what + ' to stream, rent or buy right now.'];
   } else {
     const names = best.offers.slice(0, 3).map(o => o.label), on = list.format(names), or = either.format(names);
     const there = inSentence(best.cc), others = best.countries - 1;
-    const noneMine = mine.size ? 'None of your services have ' + what + ' in any country.' : '';
+    const onMine = state.offers.some(o => mine.has(o.key) && (o.kind === 'sub' || o.kind === 'free'));
+    const noneMine = !mine.size ? '' : onMine ? `Your services only have ${what} in countries you’ve skipped.` : `None of your services have ${what} in any country.`;
     say = {
       'mine-home': `It’s on ${on} at home`, 'free-home': `Free at home on ${on}`, 'sub-home': `At home it’s on ${on}`, 'pay-home': 'Rent or buy it at home',
       'mine-away': `Set your VPN to ${there}`, 'free-away': `Free in ${there}`, 'sub-away': `Set your VPN to ${there}`, 'pay-away': `Rent or buy it in ${there}`,
@@ -199,8 +205,10 @@ function renderAnswer() {
   $('say-more').textContent = more.filter(Boolean).join(' ');
   fill($('say-actions'), [
     best && html`<a class="button" href="${linkFor(best.cc)}" target="_blank" rel="noopener">See the ${cname(best.cc)} listing</a>`,
+    best?.type.endsWith('away') && html`<button type="button" class="quiet" data-skip="${best.cc}">Not on my VPN</button>`,
     !mine.size && html`<button type="button" class="quiet" data-do="services">Choose my services</button>`,
   ]);
+  fill($('say-skipped'), skip.size > 0 && html`Skipping ${list.format([...skip].map(cname))}. <button type="button" class="link" data-do="unskip">Undo</button>`);
   map?.course(home, best?.cc);
 }
 
@@ -234,7 +242,7 @@ function renderListings() {
   if (settings.view === 'country') {
     const row = r => html`<li data-cc="${r.cc}">
       <a href="${linkFor(r.cc)}" target="_blank" rel="noopener">${cname(r.cc)}</a>
-      <small>${r.cc === home ? 'Home' : distance(r.cc)}</small>
+      <small>${r.cc === home ? 'Home' : settings.skip.includes(r.cc) ? 'Not on VPN' : distance(r.cc)}</small>
       <ul>${r.services.map(s => html`<li class="${mine.has(s.key) ? 'is-mine' : ''}">${logo(s, 24)}${s.label}</li>`)}</ul></li>`;
     const yours = countries.filter(r => r.mine), rest = countries.filter(r => !r.mine);
     fill($('list'), [
@@ -279,6 +287,12 @@ document.addEventListener('click', e => {
   if (b.dataset.do === 'services') openServices();
   if (b.dataset.do === 'clear') { state.text = $('filter').value = ''; renderListings(); $('filter').focus(); }
   if (b.dataset.do === 'all') { settings.scope = 'all'; save(); renderListings(); }
+  if (b.dataset.skip) {
+    settings.skip = [...settings.skip, b.dataset.skip]; save();
+    renderAnswer(); renderListings();
+    ($('say-actions').querySelector('[data-skip]') || $('name')).focus();
+  }
+  if (b.dataset.do === 'unskip') { settings.skip = []; save(); renderAnswer(); renderListings(); $('name').focus(); }
   if (b.dataset.star) {
     const s = state.offers.find(o => o.key === b.dataset.star);
     toggleMine({ key: s.key, label: s.label, logo: s.logo });

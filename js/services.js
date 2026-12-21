@@ -11,7 +11,7 @@ const KNOWN = [
   ['amazon-store', 'Amazon Video', /^amazon video$/],
   ['hotstar', 'Hotstar', /hotstar$/],
   ['disney-plus', 'Disney+', /^disney plus/],
-  ['hbo-max', 'HBO Max', /^(hbo max|hbo|max)\b/],
+  ['hbo-max', 'HBO Max', /^(hbo max|hbo|max)$/],
   ['apple-store', 'Apple TV Store', /^(apple tv store|apple itunes|itunes)$/],
   ['apple-tv', 'Apple TV', /^apple tv( plus)?$/],
   ['paramount-plus', 'Paramount+', /^paramount plus/],
@@ -45,8 +45,32 @@ const KNOWN = [
   ['abc-iview', 'ABC iview', /^abc iview$/],
   ['9now', '9Now', /^9 ?now$/],
   ['7plus', '7plus', /^7 ?plus$/],
-  ['tenplay', '10 Play', /^(tenplay|10 ?play)$/],
+  ['tenplay', '10 Play', /^(tenplay|10 ?play|10)$/],
   ['tvnz', 'TVNZ+', /^tvnz/],
+  ['channel-5', 'Channel 5', /^(my5|5)$/],
+  ['stv', 'STV Player', /^stv player$/],
+  ['rte', 'RTÉ Player', /^rte player$/],
+  ['cbc-gem', 'CBC Gem', /^cbc gem$/],
+  ['ard', 'ARD Mediathek', /^ard mediathek$/],
+  ['zdf', 'ZDF', /^zdf$/],
+  ['joyn', 'Joyn', /^joyn$/],
+  ['rtl-plus', 'RTL+', /^rtl plus$/],
+  ['arte', 'ARTE', /^arte$/],
+  ['tf1', 'TF1+', /^tf1 plus$/],
+  ['raiplay', 'RaiPlay', /^rai ?play$/],
+  ['svt', 'SVT Play', /^svt play$/],
+  ['nrk', 'NRK TV', /^nrk tv$/],
+  ['npo', 'NPO Start', /^npo start$/],
+  ['movistar-plus', 'Movistar Plus+', /^movistar plus plus$/],
+  ['globoplay', 'Globoplay', /^globoplay$/],
+  ['vix', 'ViX', /^vix$/],
+  ['shahid', 'Shahid', /^shahid( vip)?$/],
+  ['zee5', 'ZEE5', /^zee5$/],
+  ['viki', 'Rakuten Viki', /^(rakuten )?viki$/],
+  ['hayu', 'hayu', /^hayu$/],
+  ['kanopy', 'Kanopy', /^kanopy$/],
+  ['sky-store', 'Sky Store', /^sky store$/],
+  ['fandango', 'Fandango at Home', /^fandango at home$/],
   ['tubi', 'Tubi', /^tubi/],
   ['pluto', 'Pluto TV', /^pluto tv/],
   ['roku', 'The Roku Channel', /^(the )?roku channel$/],
@@ -64,11 +88,11 @@ const AD_TIER = /( basic| standard| starter| essential)? with ads$/;
 
 function identifyName(name, id) {
   if (BY_ID[id]) return KNOWN_BY_KEY.get(BY_ID[id]);
-  const full = plain(name), addon = full.match(CHANNEL);
+  const full = plain(name).replace('amzon', 'amazon'), addon = full.match(CHANNEL);
   if (addon) {
     const base = identifyName(addon[1]);
     // "Paramount+ through Prime Video" is billed separately from Paramount+ itself, so keep them apart.
-    const label = base.major ? base.label : String(name).trim().replace(/\s+(on\s+)?(amazon|apple tv\+?|roku premium)\s+channels?$/i, '');
+    const label = base.major ? base.label : String(name).trim().replace(/\s+(on\s+)?(ama?zon|apple tv\+?|roku premium)\s+channels?$/i, '');
     return { key: base.key + '@' + addon[2].replace(/ /g, '-'), label: label + ' via ' + VIA[addon[2]], major: base.major };
   }
   const base = full.replace(AD_TIER, '');
