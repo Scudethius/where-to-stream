@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where to stream</title>
+<meta name="description" content="Type a movie or TV show and see which country to watch it from, on the streaming services you already pay for.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://image.tmdb.org; connect-src 'self' https://api.themoviedb.org; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#cbe4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1d28" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/big.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://api.themoviedb.org" crossorigin>
+<link rel="modulepreload" href="js/places.js">
+<link rel="modulepreload" href="js/services.js">
+<link rel="modulepreload" href="js/listings.js">
+<link rel="modulepreload" href="js/tmdb.js">
+<link rel="modulepreload" href="js/projection.js">
+<link rel="modulepreload" href="js/map.js">
+<script type="module" src="js/app.js"></script>
+</head>
+<body data-page="start">
+
+<header class="top">
+  <a class="brand" href="#">Where to stream</a>
+  <label class="home">Home <select id="home"></select></label>
+  <button type="button" class="quiet" id="open-services">My services <b id="mine-count">0</b></button>
+</header>
+
+<main>
+  <div class="stage">
+    <div class="lead">
+      <h1 id="hello" class="big">Find the country that’s streaming it</h1>
+
+      <form id="search" role="search" hidden>
+        <label for="q" class="unseen">Movie or show title</label>
+        <input id="q" type="search" placeholder="Movie or show title" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="submit" class="strong">Search</button>
+      </form>
+
+      <p id="status" role="status" hidden></p>
+
+      <section id="setup" hidden aria-labelledby="setup-h">
+        <h2 id="setup-h">Connect your free TMDB key</h2>
+        <p>TMDB supplies the listings. You do this once, and it takes about two minutes.</p>
+        <ol>
+          <li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
+          <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings, API</a> and request a key for personal use.</li>
+          <li>Copy the API Read Access Token, or the shorter API Key, and paste it here.</li>
+        </ol>
+        <form id="key-form">
+          <label for="key" class="unseen">TMDB key or token</label>
+          <input id="key" type="password" autocomplete="off" placeholder="Paste your key or token" required>
+          <button type="submit" class="strong">Save key</button>
+        </form>
+        <p id="key-error" class="error" role="alert" hidden></p>
+        <p class="soft">The key stays in this browser and is only ever sent to TMDB. <button type="button" class="link" id="forget" hidden>Remove saved key</button></p>
+      </section>
+
+      <section id="recent" hidden aria-labelledby="recent-h">
+        <h2 id="recent-h">Looked up before</h2>
+        <ul id="recent-list" class="posters"></ul>
+      </section>
+
+      <ul id="matches" class="matches" hidden></ul>
+
+      <section id="answer" hidden>
+        <div class="film">
+          <div id="poster"></div>
+          <div>
+            <h1 id="name" tabindex="-1"></h1>
+            <p id="about" class="soft"></p>
+            <label id="season-label" hidden>Season <select id="season"></select></label>
+          </div>
+        </div>
+        <p id="say" class="big"></p>
+        <p id="say-more"></p>
+        <p id="say-actions" class="actions"></p>
+        <p id="say-skipped" class="soft"></p>
+      </section>
+    </div>
+
+    <figure class="chart">
+      <svg id="map" role="img" aria-label="World map" preserveAspectRatio="xMidYMid meet"></svg>
+      <div id="tip" hidden></div>
+      <figcaption id="legend" hidden>
+        <span class="k-mine" id="legend-mine">On your services</span>
+        <span class="k-other" id="legend-other">On other services</span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <section id="listings" class="listings" hidden aria-label="All listings">
+    <div class="inner">
+      <fieldset class="kinds" id="kinds"><legend class="unseen">How to watch</legend></fieldset>
+      <div class="tools">
+        <fieldset class="seg" id="scope"><legend>Show</legend>
+          <label><input type="radio" name="scope" value="mine"><span>My services</span></label>
+          <label><input type="radio" name="scope" value="major"><span>Major</span></label>
+          <label><input type="radio" name="scope" value="all"><span>All</span></label>
+        </fieldset>
+        <fieldset class="seg" id="view"><legend>Group by</legend>
+          <label><input type="radio" name="view" value="country"><span>Country</span></label>
+          <label><input type="radio" name="view" value="service"><span>Service</span></label>
+        </fieldset>
+        <label class="filter"><span>Filter</span><input id="filter" type="search" placeholder="Netflix, Japan, UK" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <p id="summary" class="soft" role="status"></p>
+      <div id="list"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="inner">
+    <p>Many streaming services’ terms forbid using a VPN to reach another country’s catalogue, even on a paid account, and some only work in the country where you signed up. Check your service’s terms first.</p>
+    <p>Listings come from <a href="https://www.justwatch.com/">JustWatch</a> through <a href="https://www.themoviedb.org/">TMDB</a> and can lag a few days behind. This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="#key">Change TMDB key</a></p>
+  </div>
+</footer>
+
+<dialog id="services" aria-labelledby="services-h">
+  <form method="dialog">
+    <h2 id="services-h">Services you pay for</h2>
+    <input id="find-service" type="search" placeholder="Find a service" aria-label="Find a service" autocomplete="off" spellcheck="false">
+    <ul id="service-list"></ul>
+    <button class="strong">Done</button>
+  </form>
+</dialog>
+
+<noscript><p class="inner">This page needs JavaScript to look up titles.</p></noscript>
+</body>
+</html>
