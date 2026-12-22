@@ -1,7 +1,7 @@
 // The page: addresses (#tv/123), requests and drawing. What to say and show is worked out in verdict.js and listings.js.
 import { HUBS, byName, cname, distance, exactCountry, inSentence, plain, wordStart } from './places.js';
 import { MAJORS, identify } from './services.js';
-import { KINDS, byCountry, byService, filterOffers, readOffers } from './listings.js';
+import { KINDS, byCountry, byService, filterOffers, howTo, readOffers } from './listings.js';
 import { verdict } from './verdict.js';
 import { cleanSettings, openStore } from './settings.js';
 import { checkKey, getSeason, getServices, getTitle, img, searchTitles, setKey } from './tmdb.js';
@@ -34,7 +34,7 @@ if (!store.works) {
 
 // ---- What is on screen.
 // title is whose name is showing; offers, links and season always come from the same finished lookup, or are empty.
-const state = { page: 'start', title: null, season: 0, offers: [], links: {}, kind: 'sub', text: '', place: null, type: '', index: new Map() };
+const state = { page: 'start', title: null, season: 0, offers: [], links: {}, kind: 'all', text: '', place: null, every: false, type: '', index: new Map() };
 let turn = 0; // goes up on every new page, search or key press, so a slow answer can't replace a newer one
 let map = null;
 
@@ -112,7 +112,7 @@ function enter() {
 }
 function leave() {
   Object.assign(view, { y: clickedAt ?? scrollY });
-  if (state.page === 'title') Object.assign(view, { kind: state.kind, text: state.text, place: state.place });
+  if (state.page === 'title') Object.assign(view, { kind: state.kind, text: state.text, place: state.place, every: state.every });
   clickedAt = null;
 }
 // A link to "#" scrolls up before we hear about it, so note the position on the way.
@@ -287,11 +287,11 @@ async function openTitle(type, id, season) {
       save();
     }
     Object.assign(state, { offers: readOffers(results), links: results });
-    if (view.kind) Object.assign(state, { kind: view.kind, text: view.text, place: view.place });
+    if (view.kind) Object.assign(state, { kind: view.kind, text: view.text, place: view.place, every: view.every });
     else {
-      if (first) Object.assign(state, { text: '', place: null });
-      // Open the list on whatever the headline recommends, so the list and map back it up.
-      if (first || !state.offers.some(o => o.kind === state.kind)) state.kind = (answer().best?.offers[0] ?? state.offers[0])?.kind || 'sub';
+      if (first) Object.assign(state, { text: '', place: null, every: false });
+      // A title opens on everything: every service, however it's offered.
+      if (first || !state.offers.some(inKind)) state.kind = 'all';
     }
     $('filter').value = state.text;
     status(news);
@@ -347,13 +347,15 @@ function renderAnswer() {
 }
 
 // ---- The full list and the map colours, which always show the same thing.
+const TABS = { all: 'All', ...KINDS };
+const inKind = o => state.kind === 'all' || o.kind === state.kind;
 // Offers from the chosen services, and how many countries each tab has. Typing in the filter doesn't change these.
 let scoped = {};
 function inScope() {
   const { offers } = state, { scope, mine } = settings;
   if (scoped.offers !== offers || scoped.scope !== scope || scoped.mine !== mine) {
     const shown = filterOffers(offers, { scope, mine: mineKeys() });
-    const counts = Object.fromEntries(Object.keys(KINDS).map(k => [k, new Set(shown.filter(o => o.kind === k).map(o => o.cc)).size]));
+    const counts = Object.fromEntries(Object.keys(TABS).map(k => [k, new Set(shown.filter(o => k === 'all' || o.kind === k).map(o => o.cc)).size]));
     scoped = { offers, scope, mine, shown, counts };
   }
   return scoped;
@@ -361,7 +363,7 @@ function inScope() {
 function renderKinds() {
   const { counts } = inScope();
   if (!$('kinds').querySelector('input')) {
-    $('kinds').insertAdjacentHTML('beforeend', put(Object.entries(KINDS).map(([k, label]) => html`<label><input type="radio" name="kind" value="${k}"><span>${label} <b></b></span></label>`)));
+    $('kinds').insertAdjacentHTML('beforeend', put(Object.entries(TABS).map(([k, label]) => html`<label><input type="radio" name="kind" value="${k}"><span>${label} <b></b></span></label>`)));
   }
   for (const input of $('kinds').querySelectorAll('input')) {
     input.checked = input.value === state.kind;
@@ -379,9 +381,9 @@ function element(name, tag) {
 function setContent(node, content) {
   const now = put(content);
   if (node.content === now) return;
-  const open = node.querySelector('details')?.open;
+  const open = [...node.querySelectorAll('details')].map(d => d.open);
   node.innerHTML = node.content = now;
-  if (open && node.querySelector('details')) node.querySelector('details').open = true;
+  node.querySelectorAll('details').forEach((d, i) => { d.open = Boolean(open[i]); });
 }
 function arrange(parent, nodes) {
   const wanted = new Set(nodes);
@@ -400,21 +402,23 @@ function rows(name, className, items) {
   return ul;
 }
 function heading(name, className, text) {
-  const h = element('h2 ' + name, 'h2');
+  const h = element('h3 ' + name, 'h3');
   h.className = className;
   h.textContent = text;
   return h;
 }
 
+const LONG_TAIL = 8; // services that are only abroad, before the "Show more" button
 function renderListings() {
   const mine = mineKeys(), { home } = settings;
-  const offers = filterOffers(inScope().shown.filter(o => o.kind === state.kind), { text: state.text, place: state.place });
+  const offers = filterOffers(inScope().shown.filter(inKind), { text: state.text, place: state.place });
   const countries = byCountry(offers, { home, mine });
   state.index = new Map(countries.map(r => [r.cc, r]));
+  $('listings-h').textContent = 'Where to watch ' + state.title.name;
   renderKinds();
   document.querySelector(`#scope [value=${settings.scope}]`).checked = true;
   document.querySelector(`#view [value=${settings.view}]`).checked = true;
-  $('summary').textContent = offers.length ? `${KINDS[state.kind]}: ${plural(countries.length, 'country', 'countries')}, ${plural(new Set(offers.map(o => o.key)).size, 'service')}` : '';
+  $('summary').textContent = offers.length ? `${state.kind === 'all' ? '' : KINDS[state.kind] + ': '}${plural(countries.length, 'country', 'countries')}, ${plural(new Set(offers.map(o => o.key)).size, 'service')}` : '';
   paintMap(countries, mine);
 
   if (!offers.length) renderEmpty();
@@ -422,29 +426,45 @@ function renderListings() {
     const row = r => ({ id: r.cc, codes: r.cc, content: html`
       <a href="${linkFor(r.cc)}" target="_blank" rel="noopener">${cname(r.cc)}</a>
       <small>${r.cc === home ? 'Home' : settings.skip.includes(r.cc) ? 'Not on VPN' : distance(home, r.cc)}</small>
-      <ul>${r.services.map(s => html`<li class="${mine.has(s.key) ? 'is-mine' : ''}">${logo(s, 28)}${s.label}</li>`)}</ul>` });
+      <ul>${r.services.map(s => html`<li class="${mine.has(s.key) ? 'is-mine' : ''}">${logo(s, 28)}<span>${s.label}${state.kind === 'all' && html` <small>${howTo(s.kinds)}</small>`}</span></li>`)}</ul>` });
     const yours = countries.filter(r => r.mine), rest = countries.filter(r => !r.mine);
     arrange($('list'), [
       ...(yours.length ? [heading('mine', 'k-mine', 'On your services, nearest first'), rows('mine', 'countries', yours.map(row))] : []),
       ...(rest.length ? [heading('rest', mine.size ? 'k-other' : 'k-mine', (mine.size ? 'On other services' : 'Every country') + ', nearest first'), rows('rest', 'countries', rest.map(row))] : []),
     ]);
   } else {
-    const link = cc => html`<a href="${linkFor(cc)}" target="_blank" rel="noopener" data-cc="${cc}">${cname(cc)}</a> `;
-    arrange($('list'), [rows('services', 'services', byService(offers, { mine }).map(s => ({ id: s.key, codes: s.countries.join(' '), content: html`
-      ${logo(s, 44)}<div><h2>${s.label}</h2><small>${plural(s.countries.length, 'country', 'countries')}</small></div>
+    const link = cc => html`<a class="${cc === home ? 'home' : ''}" href="${linkFor(cc)}" target="_blank" rel="noopener" data-cc="${cc}">${cname(cc)}</a> `;
+    const places = (g, named) => {
+      const cut = g.countries.length > 16 ? 14 : g.countries.length; // no button just to show one or two more
+      return html`<p>${named && html`<b>${g.how}</b> `}${g.countries.slice(0, cut).map(link)}</p>
+        ${g.countries.length > cut && html`<details><summary><span class="more">Show ${g.countries.length - cut} more</span><span class="less">Show fewer</span></summary><p>${g.countries.slice(cut).map(link)}</p></details>`}`;
+    };
+    const row = s => ({ id: s.key, codes: s.countries.join(' '), content: html`
+      ${logo(s, 44)}<div><h4>${s.label}</h4><small>${state.kind === 'all' && s.groups.length === 1 && s.groups[0].how + ', '}${plural(s.countries.length, 'country', 'countries')}</small></div>
       <button type="button" class="quiet" data-star="${s.key}" aria-pressed="${s.mine}">${s.mine && icon('check')}${s.mine ? 'My service' : 'Add to mine'}</button>
-      <p>${s.countries.slice(0, 14).map(link)}</p>
-      ${s.countries.length > 14 && html`<details><summary><span class="more">Show ${s.countries.length - 14} more</span><span class="less">Show fewer</span></summary><p>${s.countries.slice(14).map(link)}</p></details>`}` })))]);
+      <div class="places">${s.groups.map(g => places(g, s.groups.length > 1))}</div>` });
+    const services = byService(offers, { mine, home }), narrowed = state.text || state.place;
+    // A filter can hide the very countries these headings are about, so a filtered list goes without them.
+    if (narrowed) arrange($('list'), [rows('services', 'services', services.map(row))]);
+    else {
+      const here = inSentence(home), part = name => services.filter(s => s.section === name), away = part('away');
+      const cut = !state.every && away.length > LONG_TAIL + 2;
+      const titles = { mine: 'On your services', home: part('mine').length ? `On other services in ${here}` : `In ${here}`, away: 'Only in other countries' };
+      const block = (name, items) => (items.length ? [heading(name, name === 'mine' || !mine.size ? 'k-mine' : 'k-other', titles[name]), rows(name + '-services', 'services', items.map(row))] : []);
+      const more = element('p every', 'p');
+      setContent(more, html`<button type="button" class="quiet" data-do="every">Show ${away.length - LONG_TAIL} more services</button>`);
+      arrange($('list'), [...block('mine', part('mine')), ...block('home', part('home')), ...block('away', cut ? away.slice(0, LONG_TAIL) : away), ...(cut ? [more] : [])]);
+    }
   }
   if (pointedAt && !pointedAt.isConnected) pointAt(null);
 }
 function renderEmpty() {
-  const kind = KINDS[state.kind].toLowerCase(), listed = state.offers.filter(o => o.kind === state.kind);
+  const listed = state.offers.filter(inKind), under = state.kind === 'all' ? '' : ` under ${KINDS[state.kind].toLowerCase()}`;
   const cc = state.place || exactCountry(state.text), there = cc ? ` in ${inSentence(cc)}` : '';
-  const [text, action, label] = !listed.length ? [`No country lists it under ${kind}.`]
+  const [text, action, label] = !listed.length ? [`No country lists it${under}.`]
     // Something is there, but not on the services being shown.
-    : filterOffers(listed, { text: state.text, place: state.place }).length ? [settings.scope === 'mine' ? `None of your services list it under ${kind}${there}.` : `No major service lists it under ${kind}${there}.`, 'all', 'Show all services']
-      : [cc ? `Not listed under ${kind}${there}.` : `Nothing under ${kind} matches “${state.text}”.`, 'clear', 'Clear filter'];
+    : filterOffers(listed, { text: state.text, place: state.place }).length ? [settings.scope === 'mine' ? `None of your services list it${under}${there}.` : `No major service lists it${under}${there}.`, 'all', 'Show all services']
+      : [cc ? `Not listed${under}${there}.` : `Nothing${under} matches “${state.text}”.`, 'clear', 'Clear filter'];
   const p = element('p empty', 'p');
   p.className = 'empty';
   setContent(p, html`${text} ${action && html`<button type="button" class="quiet" data-do="${action}">${label}</button>`}`);
@@ -455,9 +475,12 @@ function paintMap(countries, mine) {
   map.paint(new Map(countries.map(r => [r.cc, r.mine || !mine.size ? 'mine' : 'other'])));
   $('legend-mine').textContent = mine.size ? 'On your services' : 'Has it';
   $('legend-other').hidden = !mine.size;
-  $('map').setAttribute('aria-label', `World map. ${plural(countries.length, 'country', 'countries')} highlighted. The same countries are listed below.`);
+  $('map').setAttribute('aria-label', `World map. ${plural(countries.length, 'country', 'countries')} highlighted. The same countries are in the list.`);
 }
 
+// On a phone the filters start folded away, so the list itself comes first.
+const showTools = on => $('tune').setAttribute('aria-expanded', on);
+$('tune').addEventListener('click', () => showTools($('tune').getAttribute('aria-expanded') !== 'true'));
 $('kinds').addEventListener('change', e => { state.kind = e.target.value; renderListings(); });
 $('view').addEventListener('change', e => { settings.view = e.target.value; save(); renderListings(); });
 $('scope').addEventListener('change', e => {
@@ -479,6 +502,7 @@ function setScope(scope) { settings.scope = scope; save(); renderAnswer(); rende
 function showCountry(cc) {
   state.place = cc;
   state.text = $('filter').value = cname(cc);
+  showTools(true); // on a phone, the filter that's now on would otherwise be out of sight
   renderListings();
   $('listings').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -489,9 +513,15 @@ document.addEventListener('click', e => {
   if (b.dataset.do === 'services') openServices();
   if (b.dataset.do === 'clear') { state.text = $('filter').value = ''; state.place = null; renderListings(); $('filter').focus(); }
   if (b.dataset.do === 'all') setScope('all');
+  if (b.dataset.do === 'every') {
+    const shown = $('list').querySelectorAll('.services > li').length;
+    state.every = true;
+    renderListings();
+    $('list').querySelectorAll('.services > li')[shown].querySelector('a').focus(); // this button is gone now
+  }
   if (b.dataset.do === 'reveal') {
     const { best } = answer();
-    state.kind = best.offers[0].kind;
+    state.kind = 'all';
     setScope('all');
     showCountry(best.cc);
     $('kinds').querySelector(':checked').focus({ preventScroll: true }); // this button is gone now

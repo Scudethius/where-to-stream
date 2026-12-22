@@ -4,7 +4,7 @@ import { cleanSettings, openStore } from '../js/settings.js';
 
 const guess = () => 'AU';
 const clean = (saved, old = {}) => cleanSettings(saved, old, guess);
-const START = { home: 'AU', mine: [], scope: 'major', view: 'country', recent: [], skip: [] };
+const START = { v: 2, home: 'AU', mine: [], scope: 'all', view: 'service', recent: [], skip: [] };
 const film = { type: 'movie', id: 5, name: 'Film', year: '2020', poster: '/a.jpg' };
 
 test('a first visit gets the defaults', () => {
@@ -18,10 +18,19 @@ test('settings from the first version of the site carry over', () => {
   assert.equal(clean(null, { major: false }).scope, 'all');
 });
 
+test('the old starting view gives way to the full list, but a choice made since is kept', () => {
+  // Until now every visit saved "major, by country", whether or not anyone had chosen it.
+  const before = clean({ home: 'NZ', scope: 'major', view: 'country' });
+  assert.deepEqual([before.home, before.scope, before.view], ['NZ', 'all', 'service']);
+  assert.equal(clean({ scope: 'mine', view: 'country' }).scope, 'mine', 'nobody gets this one without choosing it');
+  const since = clean({ v: 2, scope: 'major', view: 'country' });
+  assert.deepEqual([since.scope, since.view], ['major', 'country']);
+});
+
 test('one broken field doesn’t take the others with it', () => {
-  const good = { home: 'NZ', mine: [{ key: 'netflix', label: 'Netflix', logo: '/n.jpg' }], scope: 'all', view: 'service', recent: [film], skip: ['GB'] };
+  const good = { v: 2, home: 'NZ', mine: [{ key: 'netflix', label: 'Netflix', logo: '/n.jpg' }], scope: 'mine', view: 'country', recent: [film], skip: ['GB'] };
   assert.deepEqual(clean(good), good);
-  for (const field of Object.keys(good)) {
+  for (const field of Object.keys(good).filter(f => f !== 'v')) {
     for (const junk of [undefined, null, 'nonsense', 12, {}]) {
       assert.deepEqual(clean({ ...good, [field]: junk }), { ...good, [field]: START[field] }, field + ' = ' + JSON.stringify(junk));
     }

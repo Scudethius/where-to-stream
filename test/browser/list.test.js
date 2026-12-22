@@ -108,7 +108,7 @@ test('the map follows the list', async t => {
   const { page } = await open(t, { at: '/#tv/42', settings: { ...SETTINGS, mine: [{ key: 'netflix', label: 'Netflix' }] }, api: k => k === '/tv/42' ? title({ US: sub(NETFLIX), FR: sub(DISNEY), JP: { rent: [STORE] } })() : null });
   const coloured = cls => page.evaluate(c => [...new Set([...document.querySelectorAll('#map .' + c)].map(e => e.dataset.cc))].sort(), cls);
   await page.waitForSelector('#map .mine');
-  assert.deepEqual([await coloured('mine'), await coloured('other')], [['US'], ['FR']]);
+  assert.deepEqual([await coloured('mine'), await coloured('other')], [['US'], ['FR', 'JP']]);
   await page.click('#kinds [value=rent]');
   assert.deepEqual([await coloured('mine'), await coloured('other')], [[], ['JP']]);
   await page.click('.top .brand');

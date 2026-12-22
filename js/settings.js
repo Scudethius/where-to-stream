@@ -36,12 +36,15 @@ const cleanRecent = saved => list(saved)
 // old: what the first version of this site saved, used until there is something newer.
 export function cleanSettings(saved, old = {}, guess = guessHome) {
   const s = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved
-    : { mine: migrateMine(old.mine), scope: old.onlyMine ? 'mine' : old.major === false ? 'all' : 'major' };
+    : { mine: migrateMine(old.mine), scope: old.onlyMine ? 'mine' : 'all' };
+  // Before version 2, "major, by country" was saved for everyone, so finding it says nothing about what they want.
+  const chosen = s.v === 2;
   return {
+    v: 2,
     home: Object.hasOwn(HUBS, text(s.home)) ? s.home : guess(),
     mine: cleanMine(s.mine),
-    scope: oneOf(['major', 'mine', 'all'], s.scope),
-    view: oneOf(['country', 'service'], s.view),
+    scope: oneOf(['all', 'mine', ...(chosen ? ['major'] : [])], s.scope),
+    view: oneOf(['service', ...(chosen ? ['country'] : [])], s.view),
     recent: cleanRecent(s.recent),
     skip: [...new Set(Array.isArray(s.skip) ? s.skip : [])].filter(cc => typeof cc === 'string' && Object.hasOwn(HUBS, cc)), // countries their VPN doesn't have
   };

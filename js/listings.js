@@ -3,6 +3,11 @@ import { identify } from './services.js';
 import { byName, exactCountry, km, matchCountries, plain, wordStart } from './places.js';
 
 export const KINDS = { sub: 'Subscription', free: 'Free', rent: 'Rent', buy: 'Buy' };
+// The ways one service offers a title in one country, as words: "Subscription", "Rent or buy".
+export function howTo(kinds) {
+  const words = Object.keys(KINDS).filter(k => kinds.has(k)).map((k, i) => (i ? KINDS[k].toLowerCase() : KINDS[k])), last = words.pop();
+  return words.length ? words.join(', ') + ' or ' + last : last;
+}
 const KIND_OF = { flatrate: 'sub', free: 'free', ads: 'free', rent: 'rent', buy: 'buy' };
 
 // TMDB's nested answer → a flat list with one entry per country, kind and service.
@@ -45,23 +50,43 @@ export function byCountry(offers, { home, mine }) {
   for (const o of offers) {
     if (!rows.has(o.cc)) rows.set(o.cc, { cc: o.cc, km: km(home, o.cc), mine: false, services: [] });
     const row = rows.get(o.cc);
-    row.services.push(o);
+    const same = row.services.find(s => s.key === o.key);
+    if (same) same.kinds.add(o.kind);
+    else row.services.push({ ...o, kinds: new Set([o.kind]) });
     row.mine ||= mine.has(o.key);
   }
-  const inRow = mineThenMajor(mine);
+  const streams = o => o.kinds.has('sub') || o.kinds.has('free'), order = mineThenMajor(mine);
+  const inRow = (a, b) => mine.has(b.key) - mine.has(a.key) || streams(b) - streams(a) || order(a, b);
   for (const row of rows.values()) row.services.sort(inRow);
   return [...rows.values()].sort((a, b) => b.mine - a.mine || a.km - b.km || byName(a.cc, b.cc));
 }
 
-// One row per service: yours first, then whichever reaches the most countries.
-export function byService(offers, { mine }) {
-  const rows = new Map();
+// One row per service, with every country that has it. Yours first, then what's at home, then the rest,
+// and within each: free, then subscriptions, then shops; well-known names before small ones; then whichever reaches the most countries.
+const SECTIONS = ['mine', 'home', 'away'];
+export function byService(offers, { mine, home }) {
+  const found = new Map();
   for (const o of offers) {
-    if (!rows.has(o.key)) rows.set(o.key, { key: o.key, label: o.label, logo: o.logo, mine: mine.has(o.key), countries: [] });
-    rows.get(o.key).countries.push(o.cc);
+    if (!found.has(o.key)) found.set(o.key, { key: o.key, label: o.label, logo: o.logo, major: o.major, mine: mine.has(o.key), places: new Map() });
+    const { places } = found.get(o.key);
+    if (!places.has(o.cc)) places.set(o.cc, new Set());
+    places.get(o.cc).add(o.kind);
   }
-  for (const row of rows.values()) row.countries.sort(byName);
-  return [...rows.values()].sort((a, b) => b.mine - a.mine || b.countries.length - a.countries.length || a.label.localeCompare(b.label));
+  const ease = kinds => (!kinds ? 0 : kinds.has('free') ? 3 : kinds.has('sub') ? 2 : 1);
+  const rows = [...found.values()].map(({ places, ...row }) => {
+    const countries = [...places.keys()].sort((a, b) => (b === home) - (a === home) || byName(a, b)), ways = new Map();
+    for (const cc of countries) {
+      const how = howTo(places.get(cc));
+      if (!ways.has(how)) ways.set(how, []);
+      ways.get(how).push(cc);
+    }
+    const groups = [...ways].map(([how, list]) => ({ how, countries: list }))
+      .sort((a, b) => b.countries.includes(home) - a.countries.includes(home) || b.countries.length - a.countries.length);
+    return { ...row, countries, groups, section: row.mine ? 'mine' : places.has(home) ? 'home' : 'away',
+      atHome: ease(places.get(home)), streams: [...places.values()].some(kinds => ease(kinds) > 1) };
+  });
+  return rows.sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section) || b.atHome - a.atHome || b.streams - a.streams
+    || b.major - a.major || b.countries.length - a.countries.length || a.label.localeCompare(b.label));
 }
 
 // Small overseas territories that a VPN is less likely to offer: suggested only when nowhere else will do.

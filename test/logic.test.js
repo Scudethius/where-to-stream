@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAJORS, identify, migrateMine } from '../js/services.js';
 import { cname, distance, exactCountry, inSentence, matchCountries, km, guessHome, HUBS } from '../js/places.js';
-import { readOffers, filterOffers, byCountry, byService, bestOption } from '../js/listings.js';
+import { readOffers, filterOffers, byCountry, byService, bestOption, howTo } from '../js/listings.js';
 import { verdict } from '../js/verdict.js';
 
 const p = (provider_id, provider_name) => ({ provider_id, provider_name, logo_path: '/' + provider_id + '.jpg' });
@@ -252,4 +252,24 @@ test('nothing listed is a plain statement about the countries checked', () => {
   assert.equal(say({}).say, 'No listings found');
   assert.equal(say({}).best, null);
   assert.equal(say({}, { season: 2 }).say, 'No listings found for this season');
+});
+
+test('each service lists every country that has it and how, home first', () => {
+  const results = {
+    ...where('US', { flatrate: [NETFLIX], rent: [APPLE_STORE], buy: [APPLE_STORE] }), ...where('AU', { flatrate: [NETFLIX], buy: [APPLE_STORE] }),
+    ...where('GB', { ads: [p(300, 'Pluto TV')], buy: [APPLE_STORE] }), ...where('FR', { flatrate: [STAN] }), ...where('DE', { flatrate: [STAN] }),
+  };
+  const rows = byService(readOffers(results), { mine: new Set(['stan']), home: 'AU' });
+  assert.deepEqual(rows.map(r => [r.key, r.section]), [['stan', 'mine'], ['netflix', 'home'], ['apple-store', 'home'], ['pluto', 'away']]);
+  const free = byService(readOffers(where('AU', { flatrate: [NETFLIX], ads: [p(82, '10')] })), { mine: new Set(), home: 'AU' });
+  assert.deepEqual(free.map(r => r.label), ['10 Play', 'Netflix'], 'free at home comes first');
+  assert.deepEqual(rows[1].countries, ['AU', 'US']);
+  assert.deepEqual(rows[2].groups, [{ how: 'Buy', countries: ['AU', 'GB'] }, { how: 'Rent or buy', countries: ['US'] }]);
+  assert.deepEqual(rows[3].groups, [{ how: 'Free', countries: ['GB'] }]);
+});
+
+test('a service that both rents and sells appears once in a country', () => {
+  const [row] = byCountry(readOffers(where('US', { rent: [APPLE_STORE], buy: [APPLE_STORE] })), { home: 'US', mine: new Set() });
+  assert.deepEqual(row.services.map(s => [s.key, howTo(s.kinds)]), [['apple-store', 'Rent or buy']]);
+  assert.equal(howTo(new Set(['buy', 'sub', 'rent'])), 'Subscription, rent or buy');
 });

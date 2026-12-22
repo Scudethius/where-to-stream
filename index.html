@@ -150,22 +150,28 @@
     </figure>
   </div>
 
-  <section id="listings" class="listings" hidden aria-label="All listings">
+  <section id="listings" class="listings" hidden aria-labelledby="listings-h">
     <div class="inner">
+      <div class="listings-top">
+        <div>
+          <h2 id="listings-h"></h2>
+          <p id="summary" class="soft" role="status"></p>
+        </div>
+        <button type="button" class="quiet" id="tune" aria-expanded="false" aria-controls="tools"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Filter</button>
+      </div>
       <fieldset class="kinds" id="kinds"><legend class="unseen">How to watch</legend></fieldset>
-      <div class="tools">
+      <div class="tools" id="tools">
         <fieldset class="seg" id="scope"><legend>Show</legend>
           <label><input type="radio" name="scope" value="mine"><span>My services</span></label>
           <label><input type="radio" name="scope" value="major"><span>Major</span></label>
-          <label><input type="radio" name="scope" value="all"><span>All</span></label>
+          <label><input type="radio" name="scope" value="all"><span>All services</span></label>
         </fieldset>
         <fieldset class="seg" id="view"><legend>Group by</legend>
-          <label><input type="radio" name="view" value="country"><span>Country</span></label>
           <label><input type="radio" name="view" value="service"><span>Service</span></label>
+          <label><input type="radio" name="view" value="country"><span>Country</span></label>
         </fieldset>
         <label class="filter"><span>Filter</span><input id="filter" type="search" placeholder="Netflix, Japan, UK" autocomplete="off" spellcheck="false"></label>
       </div>
-      <p id="summary" class="soft" role="status"></p>
       <div id="list"></div>
     </div>
   </section>

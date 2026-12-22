@@ -217,6 +217,10 @@ footer nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; t
 
 /* Listing modes, scopes and filters */
 .listings { margin-top: 32px }
+.listings-top { display: flex; align-items: center; justify-content: space-between; gap: 16px }
+.listings-top > div { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px }
+#listings-h { font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.1; text-wrap: balance }
+#tune { display: none; flex: none }
 .kinds { display: flex; gap: clamp(20px, 3vw, 42px); border-bottom: 1.5px solid var(--ink); background: var(--paper); position: sticky; top: 0; z-index: 2 }
 .kinds label, .seg label { position: relative; cursor: pointer }
 .kinds input, .seg input, .tiles input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
@@ -226,7 +230,7 @@ footer nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; t
 .kinds :checked + span { color: var(--ink); border-color: var(--accent) }
 .kinds :checked + span b { color: var(--ink); background: var(--sky) }
 .kinds :focus-visible + span, .seg :focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 6px }
-.tools { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; padding: 24px 0 18px }
+.tools { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; padding: 18px 0 6px }
 .seg { display: flex; align-items: center }
 .seg legend { float: left; margin-right: 12px }
 .seg label span {
@@ -244,8 +248,11 @@ footer nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; t
 .filter { display: flex; align-items: center; gap: 12px; flex: 1 1 245px }
 .filter input { flex: 1; max-width: 380px }
 #summary { font-size: .9375rem }
-#list { margin-top: 20px }
-#list h2 { font-size: 1.3125rem; margin: 30px 0 14px }
+#list { margin-top: 16px }
+#list h3 { display: flex; align-items: baseline; font-size: 1.3125rem; margin: 30px 0 14px }
+#list h3::before { flex: none }
+#list h3:first-child { margin-top: 0 }
+#list > .services + p { margin-top: 20px }
 #list a:hover { text-decoration: underline }
 .countries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 530px), 1fr)); column-gap: 48px }
 .countries > li {
@@ -272,12 +279,15 @@ footer nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; t
 }
 .services .logo { width: 48px; height: 48px }
 .services > li > div { grid-column: 2 }
-#list .services h2 { margin: 0; font-size: 1.1875rem }
+.services > li > .places { grid-column: 4; display: grid; gap: 8px }
+#list .services h4 { margin: 0; font: 750 1.1875rem/1.25 var(--display); letter-spacing: -.025em }
+.places b { font-weight: 700; color: var(--soft) }
+.places b::after { content: ":" }
+.places .home { padding: 0 8px; border-radius: 6px; background: var(--gold); color: var(--navy); font-weight: 700; text-decoration: none }
 .services p { display: flex; flex-wrap: wrap; gap: 8px 18px }
 .services p a { text-decoration-color: var(--edge) }
 .services button { min-height: 44px; min-width: 8.5rem; padding-inline: 14px; font-size: .9375rem }
 .services button .i { width: 17px; height: 17px; stroke-width: 3 }
-.services details { grid-column: 4 }
 summary { display: inline-block; padding: 8px 0; font-weight: 700; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: .25em }
 details[open] .more, details:not([open]) .less { display: none }
 
@@ -340,7 +350,7 @@ dialog[open] { animation: rise .25s cubic-bezier(.2,.8,.3,1) }
 
 @media (max-width: 1050px) {
   .services > li { grid-template-columns: 48px 1fr auto }
-  .services p, .services details { grid-column: 1/-1 }
+  .services > li > .places { grid-column: 1/-1 }
   .tools { gap: 12px 22px }
   .seg label span { padding-inline: 12px }
   #filter { max-width: none }
@@ -353,7 +363,19 @@ dialog[open] { animation: rise .25s cubic-bezier(.2,.8,.3,1) }
   nav .key-link span { display: none }
   .posters { grid-template-columns: repeat(6, 1fr) }
 }
+/* On a narrow screen the platform list comes straight after the answer, and the map after the list. */
+@media (max-width: 900px) {
+  [data-page=title] main { display: flex; flex-direction: column }
+  [data-page=title] .stage:has(#hello[hidden]) { display: contents }
+  [data-page=title] .lead { padding-top: 26px }
+  [data-page=title] .stage:has(#hello[hidden]) .chart { order: 1; margin-top: 32px }
+}
 @media (max-width: 760px) {
+  #tune { display: inline-flex; min-height: 42px; padding-inline: 14px }
+  #tune[aria-expanded=true] { background: var(--ink); color: var(--paper) }
+  .listings-top:has([aria-expanded=false]) ~ .tools { display: none }
+  .listings-top > div { display: block }
+  .listings-top:has([aria-expanded=false]) ~ #list { margin-top: 20px }
   .where { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   .you { min-height: 42px; padding: 3px 4px 3px 10px; gap: 2px }
   .you > .i { width: 19px }
@@ -387,7 +409,7 @@ dialog[open] { animation: rise .25s cubic-bezier(.2,.8,.3,1) }
   .services > li { grid-template-columns: 36px 1fr auto; gap: 10px }
   .services .logo { width: 36px; height: 36px }
   .services button { min-width: 0; font-size: .875rem; padding-inline: 10px; gap: 4px }
-  #list .services h2 { font-size: 1rem }
+  #list .services h4 { font-size: 1.0625rem }
   .services small { font-size: .8125rem }
   dialog { width: 100%; height: calc(100dvh - 22px); margin: auto 0 0; border-radius: 20px 20px 0 0; border-bottom: 0 }
   .panel .bar { padding: 12px 12px 12px 20px }

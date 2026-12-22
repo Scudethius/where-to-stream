@@ -3,7 +3,7 @@
 Type any movie or TV show and see which streaming services carry it in which countries, split into subscription, free, rent and buy.
 
 There are two pages:
-- **The main page**, `index.html`. Tells you which country to set your VPN to, on the services you pay for, and draws it on a map. It needs a web address: use the GitHub Pages link, or run `npm start` and go to http://localhost:8080/.
+- **The main page**, `index.html`. Lists every service that has the title and the countries it's in, picks the best option for you, and draws it all on a map. It needs a web address: use the GitHub Pages link, or run `npm start` and go to http://localhost:8080/.
 - **The simple page**, `simple/`. The first version: a plain list, no map. It also works opened straight from your computer, as long as the rest of the folder is beside it.
 
 `preview/` only forwards old links to the main page.
@@ -14,6 +14,9 @@ There are two pages:
 
 Search tips for the main page: add a year to find a remake ("dune 1984"), and use All, Movies or TV shows to narrow the results.
 
+## What the list shows
+Every service that has the title, each with its countries and how you get it there: subscription, free, rent or buy. Your services come first, then the others in your home country, then the ones only abroad. You can group it by country instead, or narrow it to your services, one service or one country. On a phone, those choices are under "Filter".
+
 ## How the main page picks its answer
 First match wins:
 1. On one of your services at home
@@ -22,7 +25,7 @@ First match wins:
 4. Free abroad
 5. On another service, or to rent or buy
 
-"Major" hides small local services. It never hides one of yours. If it hides the answer itself, the page says so and offers to show it. A country you mark "Not on my VPN" is skipped from then on. Small overseas territories are only suggested when nowhere else has the title. Distances are approximate, between main cities.
+The list starts with all services. "Major" hides small local ones, but never one of yours. If it hides the answer itself, the page says so and offers to show it. A country you mark "Not on my VPN" is skipped from then on. Small overseas territories are only suggested when nowhere else has the title. Distances are approximate, between main cities.
 
 ## Files
 | File | What it does |

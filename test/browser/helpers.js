@@ -17,7 +17,7 @@ export const show = (id = 42, name = 'Sample Show', results = { US: sub(NETFLIX)
   id, name, media_type: 'tv', first_air_date: '2020-01-01', seasons: [{ season_number: 1 }, { season_number: 2 }], 'watch/providers': { results },
 });
 export const reply = (json, status = 200) => ({ json, status, headers: { 'access-control-allow-origin': '*' } });
-export const SETTINGS = { home: 'US', mine: [], scope: 'major', view: 'country', recent: [], skip: [] };
+export const SETTINGS = { v: 2, home: 'US', mine: [], scope: 'major', view: 'country', recent: [], skip: [] };
 
 // Holds a reply back until the test lets it go.
 export function gate() {

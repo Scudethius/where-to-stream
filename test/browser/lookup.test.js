@@ -290,7 +290,7 @@ test('13 an answer the list leaves out says so, and one press shows it', async t
   await page.click('[data-do=reveal]');
   assert.deepEqual(await rows(), ['GB']);
   assert.match(await text('#list'), /Tiny Local Cinema/);
-  assert.equal(await page.isChecked('#kinds [value=sub]'), true);
+  assert.equal(await page.isChecked('#kinds [value=all]'), true);
   assert.equal(await page.locator('[data-do=reveal]').count(), 0);
   assert.doesNotMatch(await text('#say-more'), /major services/);
 });
