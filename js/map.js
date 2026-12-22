@@ -91,10 +91,20 @@ export async function createMap(svg, sea, { describe, onPick, tip }) {
   svg.addEventListener('pointerleave', () => hover(null));
   svg.addEventListener('click', e => { const cc = e.target.dataset?.cc; if (cc) onPick(cc); });
 
+  // Only the countries whose state changed are touched.
+  let painted = new Map(), lit = new Set();
+  const mark = (cc, cls, on) => parts.get(cc)?.forEach(n => n.classList.toggle(cls, on));
+
   return {
     // state: country code → 'mine' | 'other'
     paint(state) {
-      for (const [cc, nodes] of parts) for (const n of nodes) { n.classList.toggle('mine', state.get(cc) === 'mine'); n.classList.toggle('other', state.get(cc) === 'other'); }
+      for (const cc of new Set([...painted.keys(), ...state.keys()])) {
+        const was = painted.get(cc), now = state.get(cc);
+        if (was === now) continue;
+        if (was) mark(cc, was, false);
+        if (now) mark(cc, now, true);
+      }
+      painted = state;
     },
     course(from, dest) {
       if (from === home && dest === to && line.hasAttribute('d')) return;
@@ -108,7 +118,10 @@ export async function createMap(svg, sea, { describe, onPick, tip }) {
     // Fade everything except these countries while a row in the list is pointed at.
     highlight(codes) {
       svg.classList.toggle('focused', !!codes);
-      for (const [cc, nodes] of parts) for (const n of nodes) n.classList.toggle('hit', !!codes?.has(cc));
+      const next = codes || new Set();
+      for (const cc of lit) if (!next.has(cc)) mark(cc, 'hit', false);
+      for (const cc of next) if (!lit.has(cc)) mark(cc, 'hit', true);
+      lit = next;
     },
   };
 }

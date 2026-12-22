@@ -69,12 +69,18 @@ export const wordStart = (text, query) => (' ' + text).includes(' ' + query);
 
 const typed = new Map(Object.keys(HUBS).map(cc => [cc, [plain(cname(cc)), ...(ALIASES[cc] || [])]]));
 
+// The one country a full name, nickname or code stands for ("uk", "Poland", "PL"), if it is one.
+export function exactCountry(text) {
+  const q = plain(text), code = q.toUpperCase();
+  for (const [cc, names] of typed) if (names.includes(q)) return cc;
+  return Object.hasOwn(HUBS, code) ? code : null;
+}
+
 // Countries meant by some typed text. A code or short name ("uk", "us") means only that country.
 export function matchCountries(text) {
-  const q = plain(text), out = new Set();
+  const q = plain(text), out = new Set(), exact = exactCountry(q);
   if (!q) return out;
-  for (const [cc, names] of typed) if (names.includes(q)) return out.add(cc);
-  if (HUBS[q.toUpperCase()]) return out.add(q.toUpperCase());
+  if (exact) return out.add(exact);
   for (const [cc, names] of typed) if (names.some(n => wordStart(n, q))) out.add(cc);
   return out;
 }
@@ -86,6 +92,15 @@ export function km(a, b) {
   const [la1, lo1] = HUBS[a].map(rad), [la2, lo2] = HUBS[b].map(rad);
   const h = Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
+}
+
+// "2,200 km", rounded because it runs between main cities; miles where people think in miles.
+const MILES = new Set(['US', 'GB', 'LR']);
+export function distance(home, cc) {
+  const far = km(home, cc), inMiles = MILES.has(home);
+  if (!far || far === Infinity) return '';
+  const n = inMiles ? far / 1.609 : far, round = n < 1000 ? 10 : 100;
+  return Math.max(round, Math.round(n / round) * round).toLocaleString('en') + (inMiles ? ' mi' : ' km');
 }
 
 // The time zone is the best clue: a VPN doesn't change it, and an "en-US" browser is common everywhere.

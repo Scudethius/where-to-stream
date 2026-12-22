@@ -2,206 +2,219 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Where to stream it</title>
-<meta name="claude:search" content="A lookup page where you type a movie or TV show and see which streaming services carry it in which countries. Results are grouped by platform or by country, can be narrowed to the services you pay for or to major services, split into subscription, free, rent and buy. Uses the TMDB API with JustWatch data, like a worldwide JustWatch search.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Where to Stream</title>
+<meta name="description" content="Type a movie or TV show and see which country to watch it from, on the streaming services you already pay for.">
 <meta name="referrer" content="no-referrer">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f3f8);--card:light-dark(#fff,#0c3343);--soft:light-dark(#5a7480,#9cbcc8);--line:light-dark(#bcdbe6,#1d4b5c);--hot:#ff2e7e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-main{max-width:1100px;margin:0 auto;padding:28px 16px 60px}
-h1{font:600 clamp(32px,6vw,50px)/1.05 system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
-h1 b{color:var(--hot)}
-p{margin:0 0 12px}.soft{color:var(--soft)}
-form{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
-input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-#q{flex:1 1 260px;font-size:18px}
-button{cursor:pointer;font-weight:600}
-.go{background:var(--hot);border-color:var(--hot);color:#fff}
-.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.seg button{border-radius:999px;padding:6px 16px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-details{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0}
-summary{cursor:pointer;font-weight:600}
-.keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.keyrow input{flex:1 1 260px}
-ol{padding-left:20px;margin:8px 0}
-.matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin:14px 0}
-.match{display:flex;gap:10px;align-items:center;text-align:left;font-weight:400;padding:8px;min-height:80px}
-.match img,.ph{width:46px;height:69px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}
-.match strong{display:block;line-height:1.2}
-.head{display:flex;gap:16px;align-items:center;margin:22px 0 6px}
-.head img{width:70px;border-radius:8px}
-.head h2{font-size:28px;line-height:1.1;margin:0}
-.stats{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0 14px}
-.stats div{font-size:13px;color:var(--soft)}.stats b{display:block;font-size:30px;line-height:1.1;color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
-.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px}
-.card h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:18px;line-height:1.2}
-.card h3 img{width:34px;height:34px;border-radius:8px;flex:none}
-.bar{height:6px;border-radius:3px;background:var(--line);margin:6px 0 10px}.bar i{display:block;height:100%;border-radius:3px;background:var(--hot)}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chips a{font-size:13px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
-.chips a.home{border-color:var(--hot);font-weight:600}
-.chips a:hover{border-color:var(--ink)}
-.star{margin-left:auto;font-size:13px;font-weight:600;padding:4px 12px;min-height:36px;border-radius:999px}
-.star[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
-button:disabled{opacity:.5;cursor:default}
-.hint{font-size:14px;margin:0 0 8px}
-.msg{padding:14px;border-radius:12px;background:var(--card);border-left:5px solid var(--hot);margin:14px 0}
-.note{font-size:14px;color:var(--soft);border-top:2px solid var(--line);margin-top:34px;padding-top:14px}
-.note p{margin-bottom:8px}
-a{color:inherit}
-@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
-</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://image.tmdb.org; connect-src 'self' https://api.themoviedb.org; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#fff9ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1c32" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Where to Stream">
+<meta property="og:description" content="Find the countries and services streaming your next movie or TV show.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://scudethius.github.io/where-to-stream/icons/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://api.themoviedb.org" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org">
+<link rel="modulepreload" href="js/places.js">
+<link rel="modulepreload" href="js/services.js">
+<link rel="modulepreload" href="js/listings.js">
+<link rel="modulepreload" href="js/verdict.js">
+<link rel="modulepreload" href="js/settings.js">
+<link rel="modulepreload" href="js/tmdb.js">
+<link rel="modulepreload" href="js/projection.js">
+<link rel="modulepreload" href="js/map.js">
+<script type="module" src="js/app.js"></script>
 </head>
-<body>
-<main>
-<h1>Where to <b>stream</b> it</h1>
-<p class="soft">Type any movie or TV show. See every country where each streaming service carries it.</p>
+<body data-page="start">
 
-<details id="keybox">
-<summary id="keysum">Set up your free TMDB key (one time)</summary>
-<ol>
-<li>Make a free account at <a href="https://www.themoviedb.org/signup">themoviedb.org</a>.</li>
-<li>Go to Settings, then API, and ask for a developer key (choose personal use).</li>
-<li>Copy the "API Read Access Token" (the long one) or the shorter "API Key" and paste it below.</li>
-</ol>
-<p class="soft">The key is saved only in this browser on this device. The page sends it to TMDB and nowhere else.</p>
-<div class="keyrow"><input id="key" type="password" autocomplete="off" placeholder="Paste your TMDB key or token" aria-label="TMDB key"><button type="button" id="savekey">Save key</button><button type="button" id="forget">Forget key</button></div>
-</details>
+<svg hidden aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5H5v14h14v-4M13.500 5H19v5.500M19 5l-8.500 8.500"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="m14.2 14.7-2.9 2.9H8.7v2.6H6V22H2v-4l7.6-7.6A6.4 6.4 0 1 1 14.2 14.7Z"/><circle cx="16.7" cy="7.4" r="1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3.1 3.1 0 1 1 4.8 2.6c-1.1.7-1.8 1.1-1.8 2.4m0 3v.1"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4"/></symbol>
+  <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></symbol>
+</svg>
 
-<form id="f"><input id="q" type="search" placeholder="e.g. MobLand" aria-label="Movie or show title" autocomplete="off"><button class="go" type="submit">Search</button></form>
+<header class="top wrap">
+  <a class="brand" href="#" aria-label="Where to Stream, start page">
+    <img src="icons/mark.svg" width="54" height="46" alt="">
+    <span>Where to Stream</span>
+  </a>
+  <nav aria-label="Setup">
+    <a class="key-link" href="#key" aria-label="TMDB key"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><span>TMDB key</span></a>
+    <button type="button" class="you" id="open-services" aria-haspopup="dialog" title="Home country and services"></button>
+  </nav>
+</header>
 
-<div id="out"></div>
+<main class="wrap">
+  <div class="stage">
+    <div class="lead">
+      <div class="splash">
+        <div class="pitch">
+          <div id="hello">
+            <h1><span>Find it.<svg class="rays" viewBox="0 0 70 66" aria-hidden="true"><path d="M0 36 8 3Q11-2 17 1L21 4 6 38ZM16 45 46 12Q51 9 55 15L57 20 20 49ZM25 56 64 47Q70 47 69 57L68 61 26 62Z"/></svg></span> <em>Stream it.</em></h1>
+            <p>Search for a movie or TV show and see where it’s streaming around the world.</p>
+          </div>
+          <form id="search" class="search" role="search" hidden>
+            <label for="q" class="unseen">Movie or show title</label>
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="q" type="search" placeholder="Movie or TV show" autocomplete="off" spellcheck="false" enterkeyhint="search">
+            <button type="button" class="x" id="clear" aria-label="Clear search" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+            <button type="submit" class="strong">Search <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </form>
+        </div>
+        <img class="mascot" src="icons/globetrotter.webp" alt="" width="1536" height="1024" fetchpriority="high">
+      </div>
 
-<div class="note">
-<p><b>A note on VPNs:</b> most streaming services only license a title for certain countries, and their terms often forbid using a VPN to reach another country's catalogue, even with a paid account. Check your service's terms before you do. This page only shows where a title is listed; it doesn't help you get around any service's rules.</p>
-<p>Streaming data from <a href="https://www.justwatch.com/">JustWatch</a>, through <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Listings can lag a few days behind what services actually show.</p>
-</div>
+      <div id="notice" hidden><p id="status" role="status"></p><button type="button" class="quiet" id="retry" hidden>Try again</button></div>
+
+      <section id="setup" class="ticket" hidden aria-labelledby="setup-h">
+        <div class="ticket-top">
+          <svg class="i" aria-hidden="true"><use href="#i-key"/></svg>
+          <h2 id="setup-h">Connect your free TMDB key</h2>
+          <button type="button" class="x" id="key-close" aria-label="Close" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="ticket-body">
+          <ol>
+            <li>Sign up for free at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
+            <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a> and request a key for personal use.</li>
+            <li>Paste your API key or read access token here.</li>
+          </ol>
+          <div class="entry">
+            <form id="key-form" class="keyrow">
+              <input id="key" type="password" autocomplete="off" aria-label="TMDB key or token" placeholder="API key or token" required>
+              <button type="submit" class="strong">Save key</button>
+            </form>
+            <p id="key-error" class="error" role="alert" hidden></p>
+            <div class="privacy">
+              <p><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Saved in this browser and sent only to TMDB.</span></p>
+              <button type="button" class="link" id="forget" hidden>Forget key</button>
+            </div>
+          </div>
+          <div class="stub" aria-hidden="true"><span>Admit one</span></div>
+        </div>
+      </section>
+
+      <section id="recent" hidden aria-labelledby="recent-h">
+        <h2 id="recent-h">Recent searches</h2>
+        <ul id="recent-list" class="posters"></ul>
+      </section>
+
+      <ul id="matches" class="matches" hidden></ul>
+
+      <section id="answer" hidden>
+        <div class="film">
+          <div id="poster"></div>
+          <div>
+            <h1 id="name" tabindex="-1"></h1>
+            <p id="about" class="soft"></p>
+            <label id="season-label" hidden>Season <span class="select"><select id="season"></select><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></span></label>
+          </div>
+        </div>
+        <div class="verdict">
+          <p id="say" class="big"></p>
+          <ul id="say-on"></ul>
+          <p id="say-more"></p>
+          <p id="say-actions" class="actions"></p>
+          <p id="say-skipped" class="soft"></p>
+        </div>
+      </section>
+    </div>
+
+    <figure class="chart">
+      <div class="chart-title"><svg class="i" aria-hidden="true"><use href="#i-world"/></svg>World map</div>
+      <div class="layers">
+        <svg id="sea" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg>
+        <svg id="map" role="img" aria-label="World map" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div id="tip" hidden></div>
+      <figcaption id="legend" hidden>
+        <span class="k-mine" id="legend-mine">On your services</span>
+        <span class="k-other" id="legend-other">On other services</span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <section id="listings" class="listings" hidden aria-label="All listings">
+    <div class="inner">
+      <fieldset class="kinds" id="kinds"><legend class="unseen">How to watch</legend></fieldset>
+      <div class="tools">
+        <fieldset class="seg" id="scope"><legend>Show</legend>
+          <label><input type="radio" name="scope" value="mine"><span>My services</span></label>
+          <label><input type="radio" name="scope" value="major"><span>Major</span></label>
+          <label><input type="radio" name="scope" value="all"><span>All</span></label>
+        </fieldset>
+        <fieldset class="seg" id="view"><legend>Group by</legend>
+          <label><input type="radio" name="view" value="country"><span>Country</span></label>
+          <label><input type="radio" name="view" value="service"><span>Service</span></label>
+        </fieldset>
+        <label class="filter"><span>Filter</span><input id="filter" type="search" placeholder="Netflix, Japan, UK" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <p id="summary" class="soft" role="status"></p>
+      <div id="list"></div>
+    </div>
+  </section>
 </main>
-<script>
-{
-const API='https://api.themoviedb.org/3',IMG='https://image.tmdb.org/t/p/';
-const KINDS={sub:['flatrate'],free:['free','ads'],rent:['rent'],buy:['buy']};
-const LABEL={sub:'Subscription',free:'Free',rent:'Rent',buy:'Buy'};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let names;try{names=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
-const cname=cc=>{try{return names?names.of(cc):cc}catch(e){return cc}};
-const home=(()=>{try{const l=navigator.language||'';const r=l.split('-')[1];return r?r.toUpperCase():''}catch(e){return ''}})();
-const store={get(){try{return localStorage.getItem('tmdbKey')||''}catch(e){return ''}},set(v){try{v?localStorage.setItem('tmdbKey',v):localStorage.removeItem('tmdbKey')}catch(e){}}};
-const MAJOR=/netflix|prime video|amazon video|disney|hbo|^max\b|apple tv|paramount|hulu|peacock|skyshowtime|crunchyroll|youtube|google play|^stan\b|binge|foxtel|now tv|sky go|canal\+/i;
-const pkey=n=>String(n).toLowerCase().replace(/\s*(basic |standard )?with ads$/,'').trim();
-const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let mine=new Set(ls.get('mine',[])),opts={major:ls.get('major',true),onlyMine:ls.get('onlyMine',false)};
-const keep=p=>(opts.onlyMine&&mine.size)?mine.has(pkey(p.provider_name)):(!opts.major||MAJOR.test(p.provider_name));
-let key=store.get(),state={kind:'sub',view:'platform',title:null,results:null};
 
-function keyUi(){$('keysum').textContent=key?'TMDB key saved (tap to change)':'Set up your free TMDB key (one time)';$('keybox').open=!key}
-keyUi();
-$('savekey').onclick=()=>{key=$('key').value.trim();store.set(key);$('key').value='';keyUi();if(key)$('q').focus()};
-$('forget').onclick=()=>{key='';store.set('');keyUi()};
+<footer class="wrap" id="guide">
+  <section>
+    <h2><svg class="i" aria-hidden="true"><use href="#i-help"/></svg>How it works</h2>
+    <p>Choose your home country and services, then search for a title. We’ll show you the nearest place to watch across nearly 140 countries.</p>
+  </section>
+  <section>
+    <h2><svg class="i" aria-hidden="true"><use href="#i-world"/></svg>Watching abroad</h2>
+    <p>Many services restrict VPN use or only work where you signed up. Check your service’s terms before watching abroad.</p>
+  </section>
+  <section>
+    <h2><svg class="i" aria-hidden="true"><use href="#i-film"/></svg>Streaming data</h2>
+    <p>Listings from <a href="https://www.justwatch.com/">JustWatch</a> via <a href="https://www.themoviedb.org/">TMDB</a> can be a few days behind. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </section>
+  <nav aria-label="Footer">
+    <a href="#"><img src="icons/mark.svg" alt="" width="38" height="32">Back to start</a>
+    <a href="#key"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Change TMDB key</a>
+  </nav>
+</footer>
 
-async function tmdb(path,params={}){
-  const u=new URL(API+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
-  const opt={headers:{accept:'application/json'}};
-  if(key.startsWith('eyJ'))opt.headers.Authorization='Bearer '+key;else u.searchParams.set('api_key',key);
-  let r;try{r=await fetch(u,opt)}catch(e){throw new Error('Could not reach TMDB. Check your internet connection.')}
-  if(r.status===401)throw new Error('TMDB did not accept your key. Open the key box above and paste it again.');
-  if(!r.ok)throw new Error('TMDB answered with an error ('+r.status+'). Try again in a minute.');
-  return r.json();
-}
-const show=h=>{$('out').innerHTML=h};
-const msg=t=>show('<div class="msg">'+esc(t)+'</div>');
-const year=m=>(m.release_date||m.first_air_date||'').slice(0,4);
-const ttl=m=>m.title||m.name||'Untitled';
+<dialog id="services" aria-labelledby="services-h" closedby="any">
+  <div class="panel">
+    <div class="bar">
+      <h2 id="services-h" tabindex="-1" autofocus>Your setup</h2>
+      <button type="button" class="x" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="scroll">
+      <section>
+        <h3><label for="home">Home country</label></h3>
+        <span class="select"><select id="home"></select><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></span>
+      </section>
+      <section id="skipped" hidden>
+        <h3>Countries your VPN doesn’t have</h3>
+        <ul id="skipped-list" class="pills"></ul>
+      </section>
+      <section>
+        <h3>Services you pay for</h3>
+        <div class="find"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="find-service" type="search" placeholder="Find a service" aria-label="Find a service" autocomplete="off" spellcheck="false"></div>
+        <ul id="service-list" class="tiles"></ul>
+      </section>
+    </div>
+    <div class="foot"><button type="button" class="strong" data-close>Done</button></div>
+  </div>
+</dialog>
 
-$('f').onsubmit=async e=>{
-  e.preventDefault();const q=$('q').value.trim();if(!q)return;
-  if(!key){$('keybox').open=true;msg('Add your free TMDB key first (box above).');return}
-  msg('Searching…');
-  try{
-    const d=await tmdb('/search/multi',{query:q,include_adult:'false'});
-    const list=(d.results||[]).filter(m=>m.media_type==='movie'||m.media_type==='tv').slice(0,12);
-    if(!list.length)return msg('No movie or show found for "'+q+'". Try another spelling.');
-    if(list.length===1)return pick(list[0]);
-    window._matches=list;
-    show('<p><b>'+list.length+' matches.</b> Pick the one you mean:</p><div class="matches">'+list.map((m,i)=>
-      '<button type="button" class="match" data-i="'+i+'">'+(m.poster_path?'<img alt="" src="'+IMG+'w92'+esc(m.poster_path)+'">':'<span class="ph"></span>')+
-      '<span><strong>'+esc(ttl(m))+'</strong><span class="soft">'+(m.media_type==='tv'?'TV show':'Movie')+(year(m)?' · '+esc(year(m)):'')+'</span></span></button>').join('')+'</div>');
-  }catch(err){msg(err.message)}
-};
-$('out').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.i)return pick(window._matches[+b.dataset.i]);
-  if(b.dataset.kind){state.kind=b.dataset.kind;render()}
-  if(b.dataset.view){state.view=b.dataset.view;render()}
-  if(b.dataset.opt){const o=b.dataset.opt;opts[o]=b.getAttribute('aria-pressed')!=='true';ls.set(o,opts[o]);render()}
-  if(b.dataset.star!=null){const k=b.dataset.star;mine.has(k)?mine.delete(k):mine.add(k);ls.set('mine',[...mine]);render()}
-});
-$('out').addEventListener('input',e=>{if(e.target.id==='flt'){state.filter=e.target.value;renderList()}});
-
-async function pick(m){
-  msg('Looking up '+ttl(m)+'…');
-  try{
-    const d=await tmdb('/'+m.media_type+'/'+m.id+'/watch/providers');
-    state.title=m;state.results=d.results||{};state.filter='';
-    state.kind=['sub','free','rent','buy'].find(k=>group(k).length)||'sub';
-    render();
-  }catch(err){msg(err.message)}
-}
-
-function group(kind){
-  const map=new Map();
-  for(const [cc,d] of Object.entries(state.results||{}))for(const k of KINDS[kind])for(const p of d[k]||[]){
-    if(!keep(p))continue;
-    const e=map.get(p.provider_id)||{name:p.provider_name,key:pkey(p.provider_name),logo:p.logo_path,cc:new Set()};
-    e.cc.add(cc);map.set(p.provider_id,e);
-  }
-  return [...map.values()].map(e=>({...e,cc:[...e.cc].sort((a,b)=>cname(a).localeCompare(cname(b)))})).sort((a,b)=>b.cc.length-a.cc.length||a.name.localeCompare(b.name));
-}
-function byCountry(kind){
-  const out=[];
-  for(const [cc,d] of Object.entries(state.results||{})){
-    const seen=new Map();for(const k of KINDS[kind])for(const p of d[k]||[])if(keep(p))seen.set(p.provider_id,p);
-    if(seen.size)out.push({cc,ps:[...seen.values()]});
-  }
-  return out.sort((a,b)=>(b.cc===home)-(a.cc===home)||cname(a.cc).localeCompare(cname(b.cc)));
-}
-const chip=cc=>{const l=state.results[cc]&&state.results[cc].link;return '<a'+(cc===home?' class="home"':'')+' href="'+esc(l||'https://www.themoviedb.org/')+'" title="Open on TMDB">'+esc(cname(cc))+'</a>'};
-
-function render(){
-  const m=state.title,all=Object.keys(state.results);
-  const counts=Object.fromEntries(Object.keys(KINDS).map(k=>[k,group(k).length]));
-  const subC=new Set(byCountry('sub').map(x=>x.cc)).size;
-  show('<div class="head">'+(m.poster_path?'<img alt="" src="'+IMG+'w154'+esc(m.poster_path)+'">':'')+'<div><h2>'+esc(ttl(m))+'</h2><span class="soft">'+(m.media_type==='tv'?'TV show':'Movie')+(year(m)?' · '+esc(year(m)):'')+'</span></div></div>'+
-   (all.length?'<div class="stats"><div><b>'+all.length+'</b>countries listed</div><div><b>'+subC+'</b>with a subscription option</div><div><b>'+counts.sub+'</b>subscription services</div></div>'+
-   '<div class="seg" role="group" aria-label="Which services">'+
-   '<button type="button" data-opt="onlyMine" aria-pressed="'+(opts.onlyMine&&mine.size>0)+'"'+(mine.size?'':' disabled')+'>Only my services ('+mine.size+')</button>'+
-   '<button type="button" data-opt="major" aria-pressed="'+opts.major+'"'+(opts.onlyMine&&mine.size?' disabled':'')+'>Major services only</button></div>'+
-   (mine.size?'':'<p class="hint soft">Tap "Add to mine" on the services you pay for, then switch on "Only my services".</p>')+
-   '<div class="seg" role="group" aria-label="How to watch">'+Object.keys(KINDS).map(k=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(state.kind===k)+'">'+LABEL[k]+' ('+counts[k]+')</button>').join('')+'</div>'+
-   '<div class="seg" role="group" aria-label="Group by">'+['platform','country'].map(v=>'<button type="button" data-view="'+v+'" aria-pressed="'+(state.view===v)+'">By '+v+'</button>').join('')+
-   '<input id="flt" type="search" placeholder="Filter, e.g. Netflix or Japan" aria-label="Filter results" value="'+esc(state.filter||'')+'" style="flex:1 1 200px"></div><div id="list"></div>'
-   :'<div class="msg">No streaming, rental or purchase listings anywhere yet for this title.</div>'));
-  if(all.length)renderList();
-}
-function renderList(){
-  const f=(state.filter||'').toLowerCase(),kind=state.kind;let h;
-  if(state.view==='platform'){
-    const g=group(kind),max=Math.max(1,...g.map(e=>e.cc.length));
-    const rows=g.map(e=>{const nameHit=e.name.toLowerCase().includes(f);const cc=nameHit?e.cc:e.cc.filter(c=>cname(c).toLowerCase().includes(f)||c.toLowerCase()===f);return {...e,cc}}).filter(e=>e.cc.length);
-    h=rows.map(e=>'<div class="card"><h3>'+(e.logo?'<img alt="" src="'+IMG+'w92'+esc(e.logo)+'">':'')+esc(e.name)+'<button type="button" class="star" data-star="'+esc(e.key)+'" aria-pressed="'+mine.has(e.key)+'">'+(mine.has(e.key)?'My service':'Add to mine')+'</button></h3><span class="soft">'+e.cc.length+(e.cc.length===1?' country':' countries')+'</span><div class="bar"><i style="width:'+(e.cc.length/max*100).toFixed(1)+'%"></i></div><div class="chips">'+e.cc.map(chip).join('')+'</div></div>').join('');
-  }else{
-    const rows=byCountry(kind).map(x=>{const cHit=cname(x.cc).toLowerCase().includes(f)||x.cc.toLowerCase()===f;return {...x,ps:cHit?x.ps:x.ps.filter(p=>p.provider_name.toLowerCase().includes(f))}}).filter(x=>x.ps.length);
-    h=rows.map(x=>'<div class="card"><h3>'+esc(cname(x.cc))+(x.cc===home?' <span class="soft" style="font-size:13px">(you)</span>':'')+'</h3><div class="chips" style="margin-top:8px">'+x.ps.map(p=>'<a href="'+esc(state.results[x.cc].link||'#')+'">'+esc(p.provider_name)+'</a>').join('')+'</div></div>').join('');
-  }
-  $('list').innerHTML=h?'<div class="grid">'+h+'</div>':'<div class="msg">'+(f?'Nothing matches that filter for '+LABEL[kind].toLowerCase()+'.':(opts.onlyMine&&mine.size?'None of your services':'None of the major services')+' list it under '+LABEL[kind]+'. Switch that filter off to see every service.')+'</div>';
-}
-}
-</script>
+<noscript><p class="inner">This page needs JavaScript to look up titles.</p></noscript>
 </body>
 </html>

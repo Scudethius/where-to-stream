@@ -6,7 +6,7 @@ import { plain } from './places.js';
 // [key, label, pattern tested against the plain() name]. First match wins. All of these count as major.
 const KNOWN = [
   ['netflix', 'Netflix', /^netflix( kids)?$/],
-  ['prime-free', 'Prime Video, free with ads', /^amazon prime video free$/],
+  ['prime-free', 'Prime Video, free with ads', /^(amazon prime video|prime video,) free$/],
   ['prime-video', 'Prime Video', /^(amazon )?prime video$/],
   ['amazon-store', 'Amazon Video', /^amazon video$/],
   ['hotstar', 'Hotstar', /hotstar$/],
@@ -47,7 +47,7 @@ const KNOWN = [
   ['7plus', '7plus', /^7 ?plus$/],
   ['tenplay', '10 Play', /^(tenplay|10 ?play|10)$/],
   ['tvnz', 'TVNZ+', /^tvnz/],
-  ['channel-5', 'Channel 5', /^(my5|5)$/],
+  ['channel-5', 'Channel 5', /^(my5|5|channel 5)$/],
   ['stv', 'STV Player', /^stv player$/],
   ['rte', 'RTÉ Player', /^rte player$/],
   ['cbc-gem', 'CBC Gem', /^cbc gem$/],
@@ -102,20 +102,26 @@ function identifyName(name, id) {
 }
 
 const cache = new Map();
-// A TMDB provider entry → { key, label, major, find }, where find is the label as people would type it.
+// A TMDB provider entry → { key, label, major, find }, where find is every name people might type for it.
 export function identify(provider) {
   const id = provider.provider_id + '|' + provider.provider_name;
   if (!cache.has(id)) {
     const service = identifyName(provider.provider_name, provider.provider_id);
-    cache.set(id, { ...service, find: plain(service.label) });
+    cache.set(id, { ...service, find: plain(service.label) + ' ' + plain(provider.provider_name) });
   }
   return cache.get(id);
+}
+
+// A saved service under the key it has today; names this file has since learned replace the old spelling.
+export function refreshSaved(s) {
+  const now = KNOWN_BY_KEY.get(s.key) || (!s.key.includes('@') && KNOWN_BY_KEY.get(identifyName(s.label).key));
+  return now ? { ...s, key: now.key, label: now.label } : s;
 }
 
 // The old version of this site saved services as lower-case names.
 export function migrateMine(names) {
   if (!Array.isArray(names)) return [];
   const out = new Map();
-  for (const n of names) if (typeof n === 'string' && n) { const s = identifyName(n); out.set(s.key, s); }
+  for (const n of names) if (typeof n === 'string' && n) { const { key, label } = identifyName(n); out.set(key, { key, label }); }
   return [...out.values()];
 }
