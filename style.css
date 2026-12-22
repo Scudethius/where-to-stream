@@ -23,7 +23,7 @@
 .match .soft { font-size: .9125rem }
 .match img, .ph { flex: none; width: 60px; height: 90px; border-radius: 7px; object-fit: cover }
 .head { display: flex; align-items: center; gap: 24px }
-.head img { width: 100px; height: auto; border-radius: 10px; border: 1px solid var(--ink); box-shadow: var(--lift) }
+.head img { flex: none; width: 100px; height: auto; border-radius: 10px; border: 1px solid var(--ink); box-shadow: var(--lift) }
 .head h2 { font-size: clamp(2rem, 4.3vw, 4rem); line-height: 1; margin-bottom: 10px }
 .head .soft { font-size: 1.1rem }
 .stats {

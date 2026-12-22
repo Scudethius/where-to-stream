@@ -53,7 +53,7 @@ function show(page) {
   $('clear').hidden = !$('q').value;
   $('recent').hidden = page !== 'start' || !settings.recent.length;
   if (page !== 'title') { map?.highlight(null); map?.paint(new Map()); map?.course(settings.home, null); }
-  if (page !== 'title') document.title = 'Where to stream';
+  if (page !== 'title') document.title = 'Where to Stream';
 }
 // One line of news under the search box, with a "Try again" button when that could help.
 let retry;
@@ -305,7 +305,7 @@ async function openTitle(type, id, season) {
     if (mine !== turn) return;
     busy(false);
     $('answer').setAttribute('aria-busy', false);
-    if (state.title) document.title = state.title.name + ' – Where to stream'; // the show itself loaded; only this season didn't
+    if (state.title) document.title = state.title.name + ' – Where to Stream'; // the show itself loaded; only this season didn't
     else $('answer').hidden = true;
     if (state.title && season && e.code === 'missing') status('TMDB has no listings page for this season. Pick another one above.');
     else fail(e, route);
@@ -315,7 +315,7 @@ async function openTitle(type, id, season) {
 const readdress = hash => history.replaceState(history.state, '', hash);
 function renderTitle(t) {
   t ||= { name: '', genres: [], seasons: [] };
-  if (t.name) document.title = t.name + ' – Where to stream';
+  if (t.name) document.title = t.name + ' – Where to Stream';
   $('name').textContent = t.name;
   $('about').textContent = [t.type && (t.type === 'tv' ? 'TV show' : 'Movie'), t.year, ...t.genres.slice(0, 2)].filter(Boolean).join(', ');
   fill($('poster'), picture(t.poster, 'w342', 112, 168));

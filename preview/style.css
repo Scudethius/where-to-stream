@@ -60,7 +60,8 @@ footer nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; t
   border-radius: 10px;
   background: var(--sheet);
 }
-#notice:not([hidden]) + #setup { margin-top: 20px }
+#notice:not([hidden]) { margin-bottom: 20px }
+#setup > .soft { padding-bottom: 28px }
 #key-close { margin-block: -8px; border: 1px solid var(--ink) }
 #recent { border-top: 1px solid var(--ink); padding-top: 26px }
 #recent h2 { margin-bottom: 18px }
@@ -129,6 +130,7 @@ footer nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; t
 [data-page=start] .lead:has(#recent[hidden]) + .chart { margin-top: 0 }
 #answer { display: grid; gap: 26px }
 .film { display: flex; align-items: center; gap: 22px; padding-bottom: 24px; border-bottom: 1.5px dashed var(--edge) }
+#poster { flex: none }
 #poster:empty { display: none }
 #poster img { width: 98px; height: 147px; object-fit: cover; border: 1.5px solid var(--ink); border-radius: 10px; box-shadow: var(--lift); background: var(--sky) }
 #name { font-size: clamp(1.6rem, 2.25vw, 2.125rem); line-height: 1.05; letter-spacing: -.045em; text-wrap: balance }
@@ -211,7 +213,7 @@ footer nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; t
 #tip b { display: block; font-size: .9375rem }
 #legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; padding: 16px; font-size: .875rem; font-weight: 650; border-top: 1px dashed var(--edge) }
 .k-mine::before, .k-other::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .5em; border-radius: 50%; background: var(--mine); border: 1px solid var(--ink); vertical-align: -.03em }
-.k-other::before { background: #418bd8 }
+.k-other::before { background: var(--other) }
 
 /* Listing modes, scopes and filters */
 .listings { margin-top: 32px }
@@ -273,7 +275,7 @@ footer nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; t
 #list .services h2 { margin: 0; font-size: 1.1875rem }
 .services p { display: flex; flex-wrap: wrap; gap: 8px 18px }
 .services p a { text-decoration-color: var(--edge) }
-.services button { min-height: 44px; padding-inline: 14px; font-size: .9375rem }
+.services button { min-height: 44px; min-width: 8.5rem; padding-inline: 14px; font-size: .9375rem }
 .services button .i { width: 17px; height: 17px; stroke-width: 3 }
 .services details { grid-column: 4 }
 summary { display: inline-block; padding: 8px 0; font-weight: 700; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: .25em }
@@ -329,6 +331,7 @@ dialog[open] { animation: rise .25s cubic-bezier(.2,.8,.3,1) }
 .tiles label:has(:checked) .i { color: var(--paper); background: var(--ink); border-color: var(--ink) }
 .tiles label:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px }
 .tiles .none { grid-column: 1/-1; padding: 12px 0 }
+#services-note { margin-top: 12px }
 .pills { display: flex; flex-wrap: wrap; gap: 8px }
 .pills button { min-height: 42px; padding: 6px 12px 6px 16px; border-radius: 22px }
 .pills .i { width: 16px; height: 16px }
@@ -357,6 +360,7 @@ dialog[open] { animation: rise .25s cubic-bezier(.2,.8,.3,1) }
   .stack .logo:nth-of-type(3) { display: none }
   .stack .add { padding-inline: 9px; font-size: .8125rem }
   .posters { grid-template-columns: repeat(4, 1fr) }
+  .posters a { font-size: .75rem; hyphens: auto }
   #recent h2 { font-size: 1.25rem }
   .kinds { justify-content: space-between; gap: 6px; text-align: center }
   .kinds span { font-size: 1rem; padding: 12px 0 10px }
@@ -382,7 +386,7 @@ dialog[open] { animation: rise .25s cubic-bezier(.2,.8,.3,1) }
   .actions > * { flex: 1 1 auto }
   .services > li { grid-template-columns: 36px 1fr auto; gap: 10px }
   .services .logo { width: 36px; height: 36px }
-  .services button { font-size: .875rem; padding-inline: 10px; gap: 4px }
+  .services button { min-width: 0; font-size: .875rem; padding-inline: 10px; gap: 4px }
   #list .services h2 { font-size: 1rem }
   .services small { font-size: .8125rem }
   dialog { width: 100%; height: calc(100dvh - 22px); margin: auto 0 0; border-radius: 20px 20px 0 0; border-bottom: 0 }
