@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkKey, getSeason, getServices, getTitle, img, searchTitles, setKey, shortKey } from '../preview/js/tmdb.js';
+import { checkKey, getSeason, getServices, getTitle, img, searchTitles, setKey, shortKey } from '../js/tmdb.js';
 
 const calls = [];
 const answer = (status, body, headers = {}) => ({ ok: status < 400, status, headers: new Headers(headers), json: async () => body });

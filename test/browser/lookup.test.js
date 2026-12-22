@@ -12,7 +12,7 @@ const searching = pages => (k, q) => {
 };
 
 test('01 a listing shows in the answer and the list', async t => {
-  const { page, text, rows } = await open(t, { at: '/preview/#tv/42' });
+  const { page, text, rows } = await open(t, { at: '/#tv/42' });
   await page.waitForSelector('#list [data-cc="US"]');
   assert.match(await text('#say-on'), /Netflix/);
   assert.deepEqual(await rows(), ['US']);
@@ -21,7 +21,7 @@ test('01 a listing shows in the answer and the list', async t => {
 test('05 a season that fails to load never sits above another season’s listings', async t => {
   let broken = true;
   const { page, text, rows, hash } = await open(t, {
-    at: '/preview/#tv/42/1',
+    at: '/#tv/42/1',
     api: k => k.includes('/season/1/') ? reply({ results: { US: { link: 'https://example.com/one', ...sub(NETFLIX) } } })
       : k.includes('/season/2/') ? (broken ? reply({ nothing: true }) : reply({ results: { GB: sub(DISNEY) } })) : null,
   });
@@ -42,7 +42,7 @@ test('05 a season that fails to load never sits above another season’s listing
 
 test('05b while a season loads, the previous one is already gone', async t => {
   const slow = gate();
-  const { page } = await open(t, { at: '/preview/#tv/42', api: async k => { if (k.includes('/season/2/')) { await slow.hold(); return reply({ results: {} }); } } });
+  const { page } = await open(t, { at: '/#tv/42', api: async k => { if (k.includes('/season/2/')) { await slow.hold(); return reply({ results: {} }); } } });
   await page.waitForSelector('#say-on li');
   await page.selectOption('#season', '2');
   await slow.hit;
@@ -53,7 +53,7 @@ test('05b while a season loads, the previous one is already gone', async t => {
 });
 
 test('05c a season TMDB has no page for says that, and another can be picked', async t => {
-  const { page, text } = await open(t, { at: '/preview/#tv/42/2', api: k => k.includes('/season/') ? reply({}, 404) : null });
+  const { page, text } = await open(t, { at: '/#tv/42/2', api: k => k.includes('/season/') ? reply({}, 404) : null });
   await page.getByText('no listings page for this season').waitFor();
   assert.equal(await text('#name'), 'Sample Show');
   await page.selectOption('#season', '0');
@@ -62,7 +62,7 @@ test('05c a season TMDB has no page for says that, and another can be picked', a
 });
 
 test('05d a show that doesn’t exist isn’t blamed on its season', async t => {
-  const { page, text } = await open(t, { at: '/preview/#tv/7/2', api: () => reply({}, 404) });
+  const { page, text } = await open(t, { at: '/#tv/7/2', api: () => reply({}, 404) });
   await page.waitForSelector('#notice');
   assert.equal(await text('#status'), 'TMDB has no page for that title.');
   assert.equal(await page.isVisible('#answer'), false);
@@ -70,7 +70,7 @@ test('05d a show that doesn’t exist isn’t blamed on its season', async t => 
 
 test('06 an answer without its listings is an error with a retry that works', async t => {
   let broken = true;
-  const { page, text, calls } = await open(t, { at: '/preview/#tv/42', api: () => broken ? reply({ id: 42, name: 'Example', seasons: [] }) : null });
+  const { page, text, calls } = await open(t, { at: '/#tv/42', api: () => broken ? reply({ id: 42, name: 'Example', seasons: [] }) : null });
   await page.waitForSelector('#retry:not([hidden])');
   assert.match(await text('#status'), /Couldn’t load/);
   assert.equal((await page.textContent('#say')).trim(), '');
@@ -81,7 +81,7 @@ test('06 an answer without its listings is an error with a retry that works', as
 });
 
 test('18 a title listed nowhere gets a plain answer, not an error', async t => {
-  const { page, text } = await open(t, { at: '/preview/#tv/42', api: () => reply(show(42, 'Sample', {})) });
+  const { page, text } = await open(t, { at: '/#tv/42', api: () => reply(show(42, 'Sample', {})) });
   await page.waitForSelector('#say:not(:empty)');
   assert.equal(await text('#say'), 'No listings found');
   assert.equal(await page.locator('#say-on li').count(), 0);
@@ -89,14 +89,14 @@ test('18 a title listed nowhere gets a plain answer, not an error', async t => {
 });
 
 test('08 a movie address with a season on it opens the movie', async t => {
-  const { page, calls, hash } = await open(t, { at: '/preview/#movie/42/2', api: k => k === '/movie/42' ? reply(film(42, 'Example Film')) : null });
+  const { page, calls, hash } = await open(t, { at: '/#movie/42/2', api: k => k === '/movie/42' ? reply(film(42, 'Example Film')) : null });
   await page.waitForSelector('#list [data-cc="US"]');
   assert.deepEqual(calls, ['/movie/42']);
   assert.equal(hash(), '#movie/42');
 });
 
 test('08b a season the show doesn’t have falls back to the whole show, and says so', async t => {
-  const { page, calls, text, hash } = await open(t, { at: '/preview/#tv/42/9' });
+  const { page, calls, text, hash } = await open(t, { at: '/#tv/42/9' });
   await page.waitForSelector('#list [data-cc="US"]');
   assert.deepEqual(calls, ['/tv/42']);
   assert.equal(hash(), '#tv/42');
@@ -133,7 +133,7 @@ test('11b leaving right after typing doesn’t drag you back to the search', asy
 });
 
 test('19 every result can be reached, page by page, without repeats', async t => {
-  const { page, hash, text } = await open(t, { at: '/preview/#q=choice', api: searching([many(1, 20), [...many(20, 20), ...many(21, 39)], many(40, 41)]) });
+  const { page, hash, text } = await open(t, { at: '/#q=choice', api: searching([many(1, 20), [...many(20, 20), ...many(21, 39)], many(40, 41)]) });
   await page.waitForSelector('#matches a');
   assert.equal(await page.locator('#matches a').count(), 20);
   await page.click('#more');
@@ -150,7 +150,7 @@ test('19 every result can be reached, page by page, without repeats', async t =>
 test('19b a next page that fails can be tried again', async t => {
   let broken = true;
   const ok = searching([many(1, 20), many(21, 25)]);
-  const { page, text } = await open(t, { at: '/preview/#q=choice', api: (k, q) => q.get('page') === '2' && broken ? 'offline' : ok(k, q) });
+  const { page, text } = await open(t, { at: '/#q=choice', api: (k, q) => q.get('page') === '2' && broken ? 'offline' : ok(k, q) });
   await page.waitForSelector('#matches a');
   await page.click('#more');
   await page.getByText('Try again').last().waitFor();
@@ -178,7 +178,7 @@ test('results can be limited to movies or TV shows', async t => {
 
 test('choosing TV shows clears the movies at once', async t => {
   const slow = gate(), ok = searching([many(1, 3)]);
-  const { page } = await open(t, { at: '/preview/#q=choice', api: async (k, q) => { if (k === '/search/tv') { await slow.hold(); return reply({ results: [show()] }); } return ok(k, q); } });
+  const { page } = await open(t, { at: '/#q=choice', api: async (k, q) => { if (k === '/search/tv') { await slow.hold(); return reply({ results: [show()] }); } return ok(k, q); } });
   await page.waitForSelector('#matches a');
   await page.click('#narrow [value=tv]');
   await slow.hit;
@@ -188,7 +188,7 @@ test('choosing TV shows clears the movies at once', async t => {
 });
 
 test('Back returns to the same results, at the same place', async t => {
-  const { page, calls } = await open(t, { at: '/preview/#q=choice', api: searching([many(1, 20), many(21, 40)]) });
+  const { page, calls } = await open(t, { at: '/#q=choice', api: searching([many(1, 20), many(21, 40)]) });
   await page.waitForSelector('#matches a');
   await page.click('#more');
   await page.waitForFunction(() => document.querySelectorAll('#matches a').length === 40);
@@ -206,7 +206,7 @@ test('Back returns to the same results, at the same place', async t => {
 
 test('Back returns to a title with its tab and filter as they were', async t => {
   const results = { US: { ...sub(NETFLIX), rent: [STORE] }, GB: { rent: [STORE] } };
-  const { page, rows } = await open(t, { at: '/preview/#tv/42', api: k => k === '/tv/42' ? reply(show(42, 'Sample Show', results)) : k === '/movie/5' ? reply(film(5)) : null });
+  const { page, rows } = await open(t, { at: '/#tv/42', api: k => k === '/tv/42' ? reply(show(42, 'Sample Show', results)) : k === '/movie/5' ? reply(film(5)) : null });
   await page.waitForSelector('#list [data-cc]');
   await page.click('#kinds [value=rent]');
   await page.fill('#filter', 'UK');
@@ -223,7 +223,7 @@ test('Back returns to a title with its tab and filter as they were', async t => 
 });
 
 test('Back after searching from a title finds its filter as it was', async t => {
-  const { page, rows, hash } = await open(t, { at: '/preview/#tv/42', api: k => k === '/tv/42' ? reply(show(42, 'Sample Show', { US: sub(NETFLIX), GB: sub(NETFLIX) })) : null });
+  const { page, rows, hash } = await open(t, { at: '/#tv/42', api: k => k === '/tv/42' ? reply(show(42, 'Sample Show', { US: sub(NETFLIX), GB: sub(NETFLIX) })) : null });
   await page.waitForSelector('#list [data-cc]');
   await page.fill('#filter', 'UK');
   await page.fill('#q', 'other');
@@ -236,7 +236,7 @@ test('Back after searching from a title finds its filter as it was', async t => 
 });
 
 test('choosing the same title again starts it afresh, from the top', async t => {
-  const { page } = await open(t, { at: '/preview/#q=choice', api: searching([many(1, 20)]) });
+  const { page } = await open(t, { at: '/#q=choice', api: searching([many(1, 20)]) });
   const pick = async () => { await page.locator('#matches a').nth(18).click(); await page.waitForSelector('#list [data-cc]'); };
   await page.waitForSelector('#matches a');
   await pick();
@@ -249,14 +249,14 @@ test('choosing the same title again starts it afresh, from the top', async t => 
 });
 
 test('an address with an empty search opens the start page', async t => {
-  const { page, calls } = await open(t, { at: '/preview/#q=' });
+  const { page, calls } = await open(t, { at: '/#q=' });
   await page.waitForSelector('#search');
   assert.equal(await page.getAttribute('body', 'data-page'), 'start');
   assert.deepEqual(calls, []);
 });
 
 test('passing the pointer over results loads one title at most; pressing loads it at once', async t => {
-  const { page, calls } = await open(t, { at: '/preview/#q=choice', api: searching([many(1, 8)]) });
+  const { page, calls } = await open(t, { at: '/#q=choice', api: searching([many(1, 8)]) });
   await page.waitForSelector('#matches a');
   const links = page.locator('#matches a'), titles = () => calls.filter(c => c.startsWith('/movie/'));
   for (let i = 0; i < 8; i++) await links.nth(i).hover();
@@ -274,7 +274,7 @@ test('passing the pointer over results loads one title at most; pressing loads i
 });
 
 test('with data saving on, nothing loads until it is chosen', async t => {
-  const { page, calls } = await open(t, { at: '/preview/#q=choice', api: searching([many(1, 1)]), init: () => { Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) }); } });
+  const { page, calls } = await open(t, { at: '/#q=choice', api: searching([many(1, 1)]), init: () => { Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) }); } });
   await page.waitForSelector('#matches a');
   await page.hover('#matches a');
   await page.waitForTimeout(300);
@@ -283,7 +283,7 @@ test('with data saving on, nothing loads until it is chosen', async t => {
 
 test('13 an answer the list leaves out says so, and one press shows it', async t => {
   const results = { US: { rent: [STORE] }, GB: sub(TINY), FR: sub(TINY) };
-  const { page, text, rows } = await open(t, { at: '/preview/#tv/42', api: () => reply(show(42, 'Sample', results)) });
+  const { page, text, rows } = await open(t, { at: '/#tv/42', api: () => reply(show(42, 'Sample', results)) });
   await page.waitForSelector('#say-on li');
   assert.match(await text('#say-more'), /major services/);
   await page.click('#kinds [value=rent]');
@@ -296,13 +296,13 @@ test('13 an answer the list leaves out says so, and one press shows it', async t
 });
 
 test('14 a rental says rent', async t => {
-  const { page, text } = await open(t, { at: '/preview/#tv/42', api: () => reply(show(42, 'Sample', { US: { rent: [STORE] } })) });
+  const { page, text } = await open(t, { at: '/#tv/42', api: () => reply(show(42, 'Sample', { US: { rent: [STORE] } })) });
   await page.waitForSelector('#say-on li');
   assert.equal(await text('#say'), 'Rent it at home');
 });
 
 test('17 skipping the only country with a subscription is explained, and can be undone', async t => {
-  const { page, text } = await open(t, { at: '/preview/#tv/42', api: () => reply(show(42, 'Sample', { US: { buy: [STORE] }, GB: sub(NETFLIX) })) });
+  const { page, text } = await open(t, { at: '/#tv/42', api: () => reply(show(42, 'Sample', { US: { buy: [STORE] }, GB: sub(NETFLIX) })) });
   await page.click('[data-skip=GB]');
   assert.equal(await text('#say'), 'Buy it at home');
   assert.match(await text('#say-more'), /countries you’ve skipped/);

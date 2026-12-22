@@ -11,7 +11,7 @@ const links = {
   '.css': /url\(["']?([^"')]+)["']?\)/g,
   '.webmanifest': /"src": "([^"]+)"/g,
 };
-for (const file of ['index.html', 'style.css', 'preview/index.html', 'preview/brand.css', 'preview/style.css', 'preview/manifest.webmanifest']) {
+for (const file of ['index.html', 'brand.css', 'style.css', 'manifest.webmanifest', 'simple/index.html', 'simple/style.css']) {
   test(`every file ${file} asks for exists`, () => {
     const asked = [...readFileSync(path.join(root, file), 'utf8').replace(/<script>[^]*<\/script>/, '').matchAll(links[path.extname(file)])].map(m => m[1]).filter(at => !/^(https?|data):/.test(at));
     assert.deepEqual(asked.filter(at => !existsSync(path.join(root, path.dirname(file), at))), []);

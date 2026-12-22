@@ -19,7 +19,7 @@ test('09b with storage blocked the page works and says settings won’t last', a
 });
 
 test('10 a refused key can still be removed', async t => {
-  const { page, stored, text } = await open(t, { at: '/preview/#tv/42', api: () => reply({}, 401) });
+  const { page, stored, text } = await open(t, { at: '/#tv/42', api: () => reply({}, 401) });
   await page.waitForSelector('#key-error:not([hidden])');
   assert.match(await text('#key-error'), /didn’t accept/);
   assert.equal(await page.isVisible('#search'), false);
@@ -30,7 +30,7 @@ test('10 a refused key can still be removed', async t => {
 });
 
 test('10b a new key after a refused one goes straight to the title', async t => {
-  const { page, stored } = await open(t, { at: '/preview/#tv/42', api: (k, q) => q.get('api_key') === 'GOOD' ? (k === '/authentication' ? reply({ success: true }) : null) : reply({}, 401) });
+  const { page, stored } = await open(t, { at: '/#tv/42', api: (k, q) => q.get('api_key') === 'GOOD' ? (k === '/authentication' ? reply({ success: true }) : null) : reply({}, 401) });
   await page.waitForSelector('#key-error:not([hidden])');
   await page.fill('#key', 'GOOD'); await page.click('#key-form button');
   await page.waitForSelector('#list [data-cc="US"]');
@@ -39,7 +39,7 @@ test('10b a new key after a refused one goes straight to the title', async t => 
 
 test('12 Forget is final, even while a new key is being checked', async t => {
   const slow = gate();
-  const { page, stored } = await open(t, { at: '/preview/#key', api: async k => { if (k === '/authentication') { await slow.hold(); return reply({ success: true }); } } });
+  const { page, stored } = await open(t, { at: '/#key', api: async k => { if (k === '/authentication') { await slow.hold(); return reply({ success: true }); } } });
   await page.fill('#key', 'REPLACEMENT'); await page.click('#key-form button');
   await slow.hit;
   await page.click('#forget');
@@ -54,7 +54,7 @@ test('12 Forget is final, even while a new key is being checked', async t => {
 
 test('12b closing the key panel cancels the check too', async t => {
   const slow = gate();
-  const { page, stored } = await open(t, { at: '/preview/#key', api: async k => { if (k === '/authentication') { await slow.hold(); return reply({ success: true }); } } });
+  const { page, stored } = await open(t, { at: '/#key', api: async k => { if (k === '/authentication') { await slow.hold(); return reply({ success: true }); } } });
   await page.fill('#key', 'REPLACEMENT'); await page.click('#key-form button');
   await slow.hit;
   await page.click('#key-close');
@@ -126,7 +126,7 @@ test('the service finder knows TMDB’s names too', async t => {
 });
 
 test('looked-up titles are remembered', async t => {
-  const { page } = await open(t, { at: '/preview/#tv/42', settings: SETTINGS, api: () => reply(show()) });
+  const { page } = await open(t, { at: '/#tv/42', settings: SETTINGS, api: () => reply(show()) });
   await page.waitForSelector('#list [data-cc]');
   await page.click('.top .brand');
   await page.waitForSelector('#recent-list a[href="#tv/42"]');

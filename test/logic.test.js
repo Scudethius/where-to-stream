@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAJORS, identify, migrateMine } from '../preview/js/services.js';
-import { cname, distance, exactCountry, inSentence, matchCountries, km, guessHome, HUBS } from '../preview/js/places.js';
-import { readOffers, filterOffers, byCountry, byService, bestOption } from '../preview/js/listings.js';
-import { verdict } from '../preview/js/verdict.js';
+import { MAJORS, identify, migrateMine } from '../js/services.js';
+import { cname, distance, exactCountry, inSentence, matchCountries, km, guessHome, HUBS } from '../js/places.js';
+import { readOffers, filterOffers, byCountry, byService, bestOption } from '../js/listings.js';
+import { verdict } from '../js/verdict.js';
 
 const p = (provider_id, provider_name) => ({ provider_id, provider_name, logo_path: '/' + provider_id + '.jpg' });
 const NETFLIX = p(8, 'Netflix'), NETFLIX_ADS = p(1796, 'Netflix Standard with Ads');

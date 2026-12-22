@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NETFLIX, gate, open, reply, show, sub } from './helpers.js';
 
-const root = (t, options) => open(t, { at: '/', settings: null, init: () => { try { localStorage.setItem('major', 'false'); } catch { /* */ } }, ...options });
+const root = (t, options) => open(t, { at: '/simple/', settings: null, init: () => { try { localStorage.setItem('major', 'false'); } catch { /* */ } }, ...options });
 const lookup = async (page, q = 'Sample') => { await page.fill('#q', q); await page.press('#q', 'Enter'); };
 const listing = results => k => reply({ results: k === '/search/multi' ? [show()] : results });
 

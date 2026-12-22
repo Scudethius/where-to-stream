@@ -10,7 +10,7 @@ const gap = (page, above, below) => page.evaluate(([a, b]) => {
 }, [above, below]);
 
 test('an error keeps its distance from the title below it', async t => {
-  const { page } = await open(t, { at: '/preview/#tv/42/2', api: at => at === '/tv/42' ? reply(show()) : at.includes('/season/') && reply({}, 500) });
+  const { page } = await open(t, { at: '/#tv/42/2', api: at => at === '/tv/42' ? reply(show()) : at.includes('/season/') && reply({}, 500) });
   await page.waitForSelector('#retry:not([hidden])');
   assert.ok(await gap(page, '#notice', '#answer') >= 16);
 });
@@ -33,7 +33,7 @@ test('the "couldn’t be loaded" note keeps its distance from the search box abo
 });
 
 test('the map key uses the same colours as the map, light and dark', async t => {
-  const { page } = await open(t, { at: '/preview/#tv/42', settings: { ...SETTINGS, mine: [{ key: 'disney', label: 'Disney+' }] } });
+  const { page } = await open(t, { at: '/#tv/42', settings: { ...SETTINGS, mine: [{ key: 'disney', label: 'Disney+' }] } });
   await page.waitForSelector('#map .other');
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
@@ -55,7 +55,7 @@ const LONG = 'The Extraordinarily Long Adventures of Somebody Unpronounceable';
 const picture = { ...show(42, LONG), poster_path: '/p.jpg' };
 for (const width of [320, 768, 1280]) {
   test(`a long title stays clear of its poster at ${width}px`, async t => {
-    const { page } = await open(t, { at: '/preview/#tv/42', api: at => at === '/tv/42' && reply(picture) });
+    const { page } = await open(t, { at: '/#tv/42', api: at => at === '/tv/42' && reply(picture) });
     await page.setViewportSize({ width, height: 800 });
     await page.waitForSelector('#list li');
     const apart = await page.evaluate(() => document.getElementById('name').getBoundingClientRect().left - document.querySelector('#poster img').getBoundingClientRect().right);
@@ -64,7 +64,7 @@ for (const width of [320, 768, 1280]) {
 }
 
 test('the first page keeps its poster full size beside a long title', async t => {
-  const { page } = await open(t, { at: '/', api: at => at.startsWith('/search/') ? reply({ results: [picture] }) : at === '/tv/42/watch/providers' && reply({ results: picture['watch/providers'].results }) });
+  const { page } = await open(t, { at: '/simple/', api: at => at.startsWith('/search/') ? reply({ results: [picture] }) : at === '/tv/42/watch/providers' && reply({ results: picture['watch/providers'].results }) });
   await page.setViewportSize({ width: 320, height: 800 });
   await page.fill('#q', 'long');
   await page.press('#q', 'Enter');

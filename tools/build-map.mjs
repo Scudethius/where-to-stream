@@ -3,8 +3,8 @@
 //   npm i --no-save world-atlas topojson-client topojson-simplify i18n-iso-countries && node tools/build-map.mjs
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
-import { HUBS } from '../preview/js/places.js';
-import { W, project, TOP, BOTTOM } from '../preview/js/projection.js';
+import { HUBS } from '../js/places.js';
+import { W, project, TOP, BOTTOM } from '../js/projection.js';
 const require = createRequire(process.env.MAP_DEPS || import.meta.url);
 const topojson = require('topojson-client'), simplify = require('topojson-simplify'), iso = require('i18n-iso-countries');
 
@@ -50,5 +50,5 @@ const small = Object.keys(HUBS).filter(cc => (areas[cc] || 0) < SMALL);
 // Biggest first, so a country inside another (Lesotho) ends up on top.
 const sorted = Object.fromEntries(Object.entries(shapes).sort(([a], [b]) => areas[b] - areas[a]));
 const json = JSON.stringify({ shapes: sorted, lines, small });
-writeFileSync(new URL('../preview/world.json', import.meta.url), json);
+writeFileSync(new URL('../world.json', import.meta.url), json);
 console.log(Object.keys(shapes).length, 'countries,', small.length, 'dots,', (json.length / 1024).toFixed(0) + ' KB', { W, TOP, BOTTOM }, 'not in atlas:', Object.keys(HUBS).filter(c => !shapes[c]).join(' '));

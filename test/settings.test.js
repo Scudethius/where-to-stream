@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanSettings, openStore } from '../preview/js/settings.js';
+import { cleanSettings, openStore } from '../js/settings.js';
 
 const guess = () => 'AU';
 const clean = (saved, old = {}) => cleanSettings(saved, old, guess);

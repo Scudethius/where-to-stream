@@ -30,7 +30,7 @@ let browser; // started by the first test that needs it
 after(async () => (await browser)?.close());
 
 // api(path, params) → a reply, or nothing for the defaults: title 42 exists, searches find nothing.
-export async function open(t, { at = '/preview/', settings = SETTINGS, key = 'DEMO', api = () => null, init, errors: allowed = false } = {}) {
+export async function open(t, { at = '/', settings = SETTINGS, key = 'DEMO', api = () => null, init, errors: allowed = false } = {}) {
   browser ??= chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const page = await (await browser).newPage({ viewport: { width: 1280, height: 800 }, locale: 'en-US', timezoneId: 'America/Chicago', reducedMotion: 'reduce', serviceWorkers: 'block' });
   page.setDefaultTimeout(4000);
