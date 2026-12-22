@@ -123,6 +123,9 @@ option{background:var(--paper)}
 .ghost .thumb{animation:breathe 1.2s ease-in-out infinite alternate}
 @keyframes breathe{to{opacity:.45}}
 
+#more{align-self:flex-start}
+#narrow label{background:light-dark(#e9f1f5,var(--shoal-near))}
+
 #answer{display:grid;gap:30px;margin-top:10px}
 .film{display:flex;gap:20px;align-items:center;min-height:132px}
 .film #poster:empty{display:none}

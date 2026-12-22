@@ -1,6 +1,6 @@
 // Everything the page works out from one title's listings. Pure functions, no page code.
 import { identify } from './services.js';
-import { byName, km, matchCountries, plain, wordStart } from './places.js';
+import { byName, exactCountry, km, matchCountries, plain, wordStart } from './places.js';
 
 export const KINDS = { sub: 'Subscription', free: 'Free', rent: 'Rent', buy: 'Buy' };
 const KIND_OF = { flatrate: 'sub', free: 'free', ads: 'free', rent: 'rent', buy: 'buy' };
@@ -9,14 +9,16 @@ const KIND_OF = { flatrate: 'sub', free: 'free', ads: 'free', rent: 'rent', buy:
 export function readOffers(results) {
   const seen = new Map();
   for (const [cc, entry] of Object.entries(results || {})) {
-    for (const [field, providers] of Object.entries(entry)) {
+    for (const [field, providers] of Object.entries(entry || {})) {
       if (!KIND_OF[field] || !Array.isArray(providers)) continue;
       for (const p of providers) {
+        if (typeof p?.provider_name !== 'string') continue;
         const service = identify(p);
         // "Netflix with Ads" is a cheaper subscription, not a free service.
         const paidTier = field === 'ads' && / with ads$/i.test(p.provider_name.trim()) && !/free with ads$/i.test(p.provider_name.trim());
         const kind = paidTier ? 'sub' : KIND_OF[field], id = cc + kind + service.key;
         if (!seen.has(id)) seen.set(id, { cc, kind, ...service, logo: p.logo_path });
+        else if (!seen.get(id).find.includes(service.find)) seen.get(id).find += ' ' + service.find;
       }
     }
   }
@@ -25,11 +27,13 @@ export function readOffers(results) {
   return [...seen.values()];
 }
 
-export function filterOffers(offers, { scope = 'all', mine = new Set(), text = '' }) {
-  const q = plain(text), places = matchCountries(q);
+// place: one country, picked on the map. Text that names a country exactly ("PL") means just that country too,
+// so it doesn't also find every service with a word starting that way ("Disney Plus").
+export function filterOffers(offers, { scope = 'all', mine = new Set(), text = '', place = null }) {
+  const q = plain(text), only = place || exactCountry(q), places = matchCountries(q);
   return offers.filter(o =>
     (scope === 'all' || mine.has(o.key) || (scope === 'major' && o.major)) &&
-    (!q || places.has(o.cc) || wordStart(o.find, q)));
+    (only ? o.cc === only : !q || places.has(o.cc) || wordStart(o.find, q)));
 }
 
 const nearest = home => (a, b) => km(home, a.cc) - km(home, b.cc) || byName(a.cc, b.cc);
@@ -44,9 +48,9 @@ export function byCountry(offers, { home, mine }) {
     row.services.push(o);
     row.mine ||= mine.has(o.key);
   }
-  const order = nearest(home), inRow = mineThenMajor(mine);
+  const inRow = mineThenMajor(mine);
   for (const row of rows.values()) row.services.sort(inRow);
-  return [...rows.values()].sort((a, b) => b.mine - a.mine || order(a, b));
+  return [...rows.values()].sort((a, b) => b.mine - a.mine || a.km - b.km || byName(a.cc, b.cc));
 }
 
 // One row per service: yours first, then whichever reaches the most countries.
@@ -76,12 +80,15 @@ export function bestOption(offers, { home, mine, skip = new Set() }) {
     if (!hits.length) continue;
     const order = (a, b) => LAST_RESORT.has(a.cc) - LAST_RESORT.has(b.cc) || nearest(home)(a, b);
     const { cc } = hits.reduce((a, b) => (order(b, a) < 0 ? b : a));
+    const all = offers.filter(is[what]), open = all.filter(o => o.cc === home || !skip.has(o.cc));
     const here = hits.filter(o => o.cc === cc), keys = new Set(here.map(o => o.key)), seen = new Set();
     return {
       type, cc,
       // Leave out "Paramount+ via Prime Video" when Paramount+ itself is there, unless it's the one they pay for.
       offers: here.filter(o => (mine.has(o.key) || !o.key.includes('@') || !keys.has(o.key.split('@')[0])) && !seen.has(o.key) && seen.add(o.key)).sort(mineThenMajor(mine)),
-      countries: new Set(offers.filter(o => is[what](o) && (o.cc === home || !skip.has(o.cc))).map(o => o.cc)).size,
+      kinds: new Set(here.map(o => o.kind)),
+      countries: new Set(open.map(o => o.cc)).size, // not counting skipped ones
+      skipped: all.length > open.length,
     };
   }
   return null;
