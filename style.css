@@ -1,0 +1,95 @@
+/* The standalone lookup keeps the key disclosure available between searches. */
+#keybox:not([open]) {
+  padding-right: var(--pad);
+  border-width: 1.5px;
+  box-shadow: none;
+  border-radius: 12px;
+}
+#keybox:not([open]) summary { padding-block: 15px }
+#keybox:not([open]) #keysum { font: 700 1rem/1.4 var(--text); letter-spacing: -.01em }
+#keybox:not([open]) .i { width: 21px; height: 21px }
+
+/* Keep the search and disclosure compact when there are titles to browse. */
+.stage:has(#out:not(:empty)) .mascot { display: none }
+.stage:has(#out:not(:empty)) #hello { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.stage:has(#out:not(:empty)) .splash { display: block; padding: 32px 0 24px }
+.stage:has(#out:not(:empty)) .search { margin-top: 0 }
+#out:not(:empty) { margin-top: 34px }
+.msg { padding: 20px; border: 1px solid var(--ink); border-left: 6px solid var(--accent); border-radius: 10px; background: var(--sheet) }
+.matches, .grid { display: grid; gap: 16px; margin-top: 18px }
+.matches { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)) }
+.match { justify-content: start; text-align: left; padding: 10px; gap: 14px; border-radius: 14px; font-weight: 500 }
+.match strong { display: block; font: 800 1.125rem/1.18 var(--display); margin-bottom: 5px; letter-spacing: -.025em }
+.match .soft { font-size: .9125rem }
+.match img, .ph { flex: none; width: 60px; height: 90px; border-radius: 7px; object-fit: cover }
+.head { display: flex; align-items: center; gap: 24px }
+.head img { width: 100px; height: auto; border-radius: 10px; border: 1px solid var(--ink); box-shadow: var(--lift) }
+.head h2 { font-size: clamp(2rem, 4.3vw, 4rem); line-height: 1; margin-bottom: 10px }
+.head .soft { font-size: 1.1rem }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block: 1px solid var(--ink);
+  margin: 30px 0;
+  padding-block: 22px;
+  line-height: 1.2;
+}
+.stats div { padding-inline: 2vw; border-left: 1px dashed var(--edge) }
+.stats div:first-child { padding-left: 0; border: 0 }
+.stats b { display: block; font: 900 clamp(2rem, 3.5vw, 3.4rem)/1 var(--display); letter-spacing: -.045em; margin-bottom: 4px }
+.stats div:first-child b { color: var(--accent) }
+.seg { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px }
+.seg button { border-radius: 40px; font-size: .9625rem; min-height: 44px; padding: 9px 18px }
+.hint { font-size: .9125rem; margin-top: 12px }
+.seg:has([data-kind]) { border-bottom: 1px solid var(--ink); gap: 4px 28px }
+.seg button[data-kind] {
+  color: var(--soft);
+  font: 750 1.1875rem/1.2 var(--display);
+  letter-spacing: -.025em;
+  background: transparent;
+  border: none;
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
+  padding: 16px 0 12px;
+  box-shadow: none;
+  translate: none;
+}
+.seg button[data-kind]:hover { color: var(--action) }
+.seg button[data-kind][aria-pressed=true] { color: var(--ink); border-color: var(--accent) }
+#flt { max-width: 24rem; margin-left: auto }
+.grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); margin-top: 26px; align-items: start }
+.card { background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 16px; padding: 20px }
+.card h3 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; margin-bottom: 14px }
+.card h3 img { width: 40px; height: 40px; border-radius: 9px; flex: none }
+.card .soft { font-size: .9375rem }
+.star { margin-left: auto; padding: 7px 12px; font: 700 .875rem/1.25 var(--text); border-radius: 22px; min-height: 38px; flex: none }
+.star[aria-pressed=true] { background: var(--sky); color: var(--ink) }
+.bar, .bar i { height: 7px; border-radius: 8px }
+.bar { background: var(--sky); margin-block: 8px 18px }
+.bar i { display: block; background: var(--blue) }
+.chips { display: flex; flex-wrap: wrap; gap: 7px }
+.chips a { text-decoration: none; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 8px; line-height: 1.4; font-size: .875rem; font-weight: 550 }
+.chips a.home { background: var(--gold); color: var(--navy); border-color: var(--navy); font-weight: 700 }
+.chips a:hover { border-color: currentColor; text-decoration: underline }
+#list .msg { margin-top: 18px }
+
+@media (max-width: 760px) {
+  .head { gap: 16px }
+  .head img { width: 75px }
+  .stats { font-size: .8125rem; margin: 24px 0 }
+  .stats div { padding-left: 3vw }
+  .seg { gap: 10px 6px }
+  .seg button { font-size: .875rem; flex: 1 1 auto; padding: 8px 10px }
+  .seg:has([data-kind]) { gap: 8px; border-bottom: 0 }
+  .seg button[data-kind] { font-size: .9375rem; flex: 1 1 40%; padding: 8px; border: 1px solid var(--ink); border-radius: 10px }
+  .seg button[data-kind][aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink) }
+  #flt { max-width: none; margin-top: 4px }
+  .grid { margin-top: 16px }
+  .card { padding: 16px }
+  .card h3 { font-size: 1.125rem }
+}
+@media (max-width: 380px) {
+  .card h3 { flex-wrap: wrap }
+  .card h3 .star { margin-left: 0 }
+  .seg:has([data-opt]) { display: grid; grid-template-columns: 1fr }
+}

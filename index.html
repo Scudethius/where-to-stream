@@ -3,85 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Where to stream it</title>
+<title>Where to Stream</title>
+<meta name="description" content="Find out where to stream movies and TV shows around the world. Compare subscriptions, free options, rentals and purchases.">
 <meta name="claude:search" content="A lookup page where you type a movie or TV show and see which streaming services carry it in which countries. Results are grouped by platform or by country, can be narrowed to the services you pay for or to major services, split into subscription, free, rent and buy. Uses the TMDB API with JustWatch data, like a worldwide JustWatch search.">
 <meta name="referrer" content="no-referrer">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f3f8);--card:light-dark(#fff,#0c3343);--soft:light-dark(#5a7480,#9cbcc8);--line:light-dark(#bcdbe6,#1d4b5c);--hot:#ff2e7e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-main{max-width:1100px;margin:0 auto;padding:28px 16px 60px}
-h1{font:600 clamp(32px,6vw,50px)/1.05 system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
-h1 b{color:var(--hot)}
-p{margin:0 0 12px}.soft{color:var(--soft)}
-form{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
-input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-#q{flex:1 1 260px;font-size:18px}
-button{cursor:pointer;font-weight:600}
-.go{background:var(--hot);border-color:var(--hot);color:#fff}
-.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.seg button{border-radius:999px;padding:6px 16px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-details{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0}
-summary{cursor:pointer;font-weight:600}
-.keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.keyrow input{flex:1 1 260px}
-ol{padding-left:20px;margin:8px 0}
-.matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin:14px 0}
-.match{display:flex;gap:10px;align-items:center;text-align:left;font-weight:400;padding:8px;min-height:80px}
-.match img,.ph{width:46px;height:69px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}
-.match strong{display:block;line-height:1.2}
-.head{display:flex;gap:16px;align-items:center;margin:22px 0 6px}
-.head img{width:70px;border-radius:8px}
-.head h2{font-size:28px;line-height:1.1;margin:0}
-.stats{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0 14px}
-.stats div{font-size:13px;color:var(--soft)}.stats b{display:block;font-size:30px;line-height:1.1;color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
-.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px}
-.card h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:18px;line-height:1.2}
-.card h3 img{width:34px;height:34px;border-radius:8px;flex:none}
-.bar{height:6px;border-radius:3px;background:var(--line);margin:6px 0 10px}.bar i{display:block;height:100%;border-radius:3px;background:var(--hot)}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chips a{font-size:13px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
-.chips a.home{border-color:var(--hot);font-weight:600}
-.chips a:hover{border-color:var(--ink)}
-.star{margin-left:auto;font-size:13px;font-weight:600;padding:4px 12px;min-height:36px;border-radius:999px}
-.star[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
-button:disabled{opacity:.5;cursor:default}
-.hint{font-size:14px;margin:0 0 8px}
-.msg{padding:14px;border-radius:12px;background:var(--card);border-left:5px solid var(--hot);margin:14px 0}
-.note{font-size:14px;color:var(--soft);border-top:2px solid var(--line);margin-top:34px;padding-top:14px}
-.note p{margin-bottom:8px}
-a{color:inherit}
-@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
-</style>
+<meta name="theme-color" content="#fff9ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1c32" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Where to Stream">
+<meta property="og:description" content="Find the countries and services streaming your next movie or TV show.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://scudethius.github.io/where-to-stream/preview/icons/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="preview/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="preview/icons/apple-touch-icon.png">
+<link rel="preload" href="preview/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="preview/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="preview/brand.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-<h1>Where to <b>stream</b> it</h1>
-<p class="soft">Type any movie or TV show. See every country where each streaming service carries it.</p>
 
-<details id="keybox">
-<summary id="keysum">Set up your free TMDB key (one time)</summary>
-<ol>
-<li>Make a free account at <a href="https://www.themoviedb.org/signup">themoviedb.org</a>.</li>
-<li>Go to Settings, then API, and ask for a developer key (choose personal use).</li>
-<li>Copy the "API Read Access Token" (the long one) or the shorter "API Key" and paste it below.</li>
-</ol>
-<p class="soft">The key is saved only in this browser on this device. The page sends it to TMDB and nowhere else.</p>
-<div class="keyrow"><input id="key" type="password" autocomplete="off" placeholder="Paste your TMDB key or token" aria-label="TMDB key"><button type="button" id="savekey">Save key</button><button type="button" id="forget">Forget key</button></div>
-</details>
+<svg hidden aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5H5v14h14v-4M13.500 5H19v5.500M19 5l-8.500 8.500"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="m14.2 14.7-2.9 2.9H8.7v2.6H6V22H2v-4l7.6-7.6A6.4 6.4 0 1 1 14.2 14.7Z"/><circle cx="16.7" cy="7.4" r="1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3.1 3.1 0 1 1 4.8 2.6c-1.1.7-1.8 1.1-1.8 2.4m0 3v.1"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4"/></symbol>
+  <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></symbol>
+</svg>
 
-<form id="f"><input id="q" type="search" placeholder="e.g. MobLand" aria-label="Movie or show title" autocomplete="off"><button class="go" type="submit">Search</button></form>
+<header class="top wrap">
+  <a class="brand" href="index.html" aria-label="Where to Stream, start page">
+    <img src="preview/icons/mark.svg" width="54" height="46" alt="">
+    <span>Where to Stream</span>
+  </a>
+  <nav aria-label="Setup">
+    <a class="help" href="#guide"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg>How it works</a>
+    <a class="key-link" href="#key" aria-label="TMDB key"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg><span>TMDB key</span></a>
+  </nav>
+</header>
 
-<div id="out"></div>
+<main class="wrap">
+  <div class="stage">
+    <div class="lead">
+      <div class="splash">
+        <div class="pitch">
+          <div id="hello">
+            <h1><span>Find it.<svg class="rays" viewBox="0 0 70 66" aria-hidden="true"><path d="M0 36 8 3Q11-2 17 1L21 4 6 38ZM16 45 46 12Q51 9 55 15L57 20 20 49ZM25 56 64 47Q70 47 69 57L68 61 26 62Z"/></svg></span> <em>Stream it.</em></h1>
+            <p>Search for a movie or TV show and see where it’s streaming around the world.</p>
+          </div>
+          <form id="f" class="search" role="search">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="q" type="search" placeholder="Movie or TV show" autocomplete="off" aria-label="Movie or show title">
+            <button type="submit" class="strong">Search <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </form>
+        </div>
+        <img class="mascot" src="preview/icons/globetrotter.webp" alt="" width="1536" height="1024" fetchpriority="high">
+      </div>
 
-<div class="note">
-<p><b>A note on VPNs:</b> most streaming services only license a title for certain countries, and their terms often forbid using a VPN to reach another country's catalogue, even with a paid account. Check your service's terms before you do. This page only shows where a title is listed; it doesn't help you get around any service's rules.</p>
-<p>Streaming data from <a href="https://www.justwatch.com/">JustWatch</a>, through <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Listings can lag a few days behind what services actually show.</p>
-</div>
+      <details id="keybox" class="ticket">
+        <summary class="ticket-top">
+          <svg class="i" aria-hidden="true"><use href="#i-key"/></svg>
+          <span id="keysum">Set up your free TMDB key (one time)</span>
+          <svg class="i" aria-hidden="true"><use href="#i-down"/></svg>
+        </summary>
+        <div class="ticket-body">
+          <ol>
+            <li>Sign up for free at <a href="https://www.themoviedb.org/signup">themoviedb.org<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
+            <li>Open <a href="https://www.themoviedb.org/settings/api">Settings → API<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a> and request a key for personal use.</li>
+            <li>Paste your API key or read access token here.</li>
+          </ol>
+          <div class="entry">
+            <div class="keyrow">
+              <input id="key" type="password" autocomplete="off" aria-label="TMDB key or token" placeholder="API key or token">
+              <button id="savekey" type="button" class="strong">Save key</button>
+            </div>
+            <div class="privacy">
+              <p><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Saved in this browser and sent only to TMDB.</span></p>
+              <button type="button" class="link" id="forget">Forget key</button>
+            </div>
+          </div>
+          <div class="stub" aria-hidden="true"><span>Admit one</span></div>
+        </div>
+      </details>
+
+      <div id="out"></div>
+    </div>
+  </div>
 </main>
+
+<footer class="wrap" id="guide">
+  <section>
+    <h2><svg class="i" aria-hidden="true"><use href="#i-help"/></svg>How it works</h2>
+    <p>Choose a title and use “Add to mine” to save your services. Turn on “Only my services” to see where your subscriptions work.</p>
+  </section>
+  <section>
+    <h2><svg class="i" aria-hidden="true"><use href="#i-world"/></svg>Watching abroad</h2>
+    <p>Many services restrict VPN use or only work where you signed up. Check your service’s terms before watching abroad.</p>
+  </section>
+  <section>
+    <h2><svg class="i" aria-hidden="true"><use href="#i-film"/></svg>Streaming data</h2>
+    <p>Listings from <a href="https://www.justwatch.com/">JustWatch</a> via <a href="https://www.themoviedb.org/">TMDB</a> can be a few days behind. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </section>
+</footer>
+
 <script>
 {
 const API='https://api.themoviedb.org/3',IMG='https://image.tmdb.org/t/p/';
